@@ -38,7 +38,8 @@ class EpisodeService
         $sql = 'SELECT e.id, s.name as "showName", e.name as "episodeName",
                 e.season, e.number, e.summary, e.type, e.airstamp, e.runtime,
                 e.image_medium as image, s.id as "showId", s.network_name as "networkName", 
-                s.web_channel_name as "webChannelName"
+                s.web_channel_name as "webChannelName",
+                CASE WHEN e.season = 1 AND e.number = 1 THEN s.summary END as "showSummary"
                 FROM episodes e
                 INNER JOIN shows s ON s.id = e.show_id';
         $sql .= $user && $type === ScheduleType::User ? ' INNER JOIN users_shows us ON us.show_id = s.id' : '';

@@ -25,6 +25,7 @@ export interface Episode {
   seasonNumber: number;
   episodeNumber: number;
   episodeSummary: string;
+  showSummary?: string | null;
   type: string;
   airstamp: string;
   image: string;

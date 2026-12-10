@@ -55,6 +55,9 @@ class CalendarService
                 seasonNumber: $episode['season'],
                 episodeNumber: $episode['number'],
                 episodeSummary: $this->showPageService->plainText($episode['summary']),
+                showSummary: $episode['showSummary'] !== null
+                    ? $this->showPageService->plainText($episode['showSummary'])
+                    : null,
                 type: $episode['type'],
                 airstamp: $episode['airstamp'],
                 image: $episode['image'],

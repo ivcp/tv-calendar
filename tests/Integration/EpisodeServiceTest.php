@@ -53,6 +53,7 @@ final class EpisodeServiceTest extends TestCase
         $this->premieresWeight = (int) $this->config->get('premieres_weight');
 
         $this->popularShow = $this->createShow(1, 'Popular Show', $this->popularWeight, 'HBO', 'Max');
+        $this->popularShow->setSummary('<p>Popular show summary</p>');
         $this->unpopularShow = $this->createShow(
             2,
             'Unpopular Show',
@@ -406,6 +407,7 @@ final class EpisodeServiceTest extends TestCase
                 'showId',
                 'networkName',
                 'webChannelName',
+                'showSummary',
             ],
             array_keys($episode)
         );
@@ -422,6 +424,8 @@ final class EpisodeServiceTest extends TestCase
         $this->assertSame('img.medium.1', $episode['image']);
         $this->assertSame('HBO', $episode['networkName']);
         $this->assertSame('Max', $episode['webChannelName']);
+        $this->assertSame('<p>Popular show summary</p>', $episode['showSummary']);
+        $this->assertNull($episodes[1]['showSummary']);
         $this->assertSame(
             (new DateTime('2026-11-01T00:00:00+00:00'))->getTimestamp(),
             (new DateTime($episode['airstamp']))->getTimestamp()
