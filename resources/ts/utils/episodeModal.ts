@@ -83,8 +83,15 @@ export function openEpisodeModal(episode: Episode) {
     );
     showTitleElement.removeAttribute('data-current');
   }
-  if (episode.episodeSummary) {
-    summaryElement.textContent = episode.episodeSummary;
+  const isShowPremiere =
+    episode.seasonNumber === 1 && episode.episodeNumber === 1;
+  const summary =
+    isShowPremiere && episode.showSummary
+      ? episode.showSummary
+      : episode.episodeSummary;
+
+  if (summary) {
+    summaryElement.textContent = summary;
     summaryElement.classList.remove('hidden');
   }
   vpnElement.setAttribute('href', '/watch-while-traveling?from=ep-modal');

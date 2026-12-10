@@ -21,6 +21,7 @@ class EpisodeInfoData
         public readonly ?string $networkName,
         public readonly ?string $webChannelName,
         public readonly ?int $runtime = null,
+        public readonly ?string $showSummary = null,
     ) {
     }
 }
