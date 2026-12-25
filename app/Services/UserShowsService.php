@@ -87,6 +87,26 @@ class UserShowsService
         return  $this->entityManager->getRepository(UserShows::class)->findBy(['user' => $user]);
     }
 
+    /**
+     * Followed shows in the same order as the default "Added" showlist sort.
+     *
+     * @return Show[]
+     */
+    public function getShowsLastAddedFirst(User $user): array
+    {
+        $qb = $this->entityManager->getRepository(UserShows::class)->createQueryBuilder('c');
+
+        return $qb
+            ->select('s')
+            ->innerJoin(Show::class, 's', 'WITH', 's.id = c.show')
+            ->where($qb->expr()->eq('c.user', ':user'))
+            ->orderBy('c.createdAt', 'DESC')
+            ->addOrderBy('s.id', 'DESC')
+            ->setParameter('user', $user)
+            ->getQuery()
+            ->getResult();
+    }
+
     public function countShows(User $user): int
     {
         return $this->entityManager->getRepository(UserShows::class)->count(['user' => $user]);

@@ -7,12 +7,14 @@ use App\Controllers\AuthController;
 use App\Controllers\CalendarController;
 use App\Controllers\PasswordResetController;
 use App\Controllers\ProfileController;
+use App\Controllers\SharedListController;
 use App\Controllers\ShowController;
 use App\Controllers\SitemapController;
 use App\Mail\VerificationLinkService;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\GuestMiddleware;
 use App\Middleware\ValidateSignatureMiddleware;
+use App\Middleware\VerifiedMiddleware;
 use Slim\App;
 use Slim\Routing\RouteCollectorProxy;
 
@@ -36,6 +38,18 @@ return function (App $app) {
         $showlist->patch('/{showId}', [ShowController::class, 'update']);
         $showlist->delete('/{showId}', [ShowController::class, 'delete']);
     })->add(AuthMiddleware::class);
+
+    $app->group('/lists', function (RouteCollectorProxy $lists) {
+        $lists->get('', [SharedListController::class, 'index']);
+        $lists->get('/create', [SharedListController::class, 'createView']);
+        $lists->post('', [SharedListController::class, 'store']);
+        $lists->get('/{listId:[0-9]+}/edit', [SharedListController::class, 'editView']);
+        $lists->patch('/{listId:[0-9]+}', [SharedListController::class, 'update']);
+        $lists->patch('/{listId:[0-9]+}/order', [SharedListController::class, 'reorder']);
+        $lists->post('/{listId:[0-9]+}/shows', [SharedListController::class, 'addShow']);
+        $lists->delete('/{listId:[0-9]+}/shows/{showId:[0-9]+}', [SharedListController::class, 'removeShow']);
+        $lists->delete('/{listId:[0-9]+}', [SharedListController::class, 'delete']);
+    })->add(VerifiedMiddleware::class)->add(AuthMiddleware::class);
 
     $app->group('', function (RouteCollectorProxy $guest) {
         $guest->get('/login', [AuthController::class, 'loginView']);
