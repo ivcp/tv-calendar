@@ -38,7 +38,7 @@ class User implements UserInterface
     private ?string $rememberKey = null;
 
     #[Column(name: 'verified_at', nullable: true)]
-    private ?DateTime $verifiedAt;
+    private ?DateTime $verifiedAt = null;
 
     #[Column(name: 'deletion_notice_sent_at', nullable: true)]
     private ?DateTime $deletionNoticeSentAt = null;
