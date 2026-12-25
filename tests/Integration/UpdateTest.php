@@ -235,7 +235,13 @@ class UpdateTest extends TestCase
         $tvMazeService->expects($this->never())->method('getEpisodes');
 
         $webhookService = $this->createMock(WebhookService::class);
-        $webhookService->expects($this->once())->method('send');
+        $webhookService->expects($this->once())
+            ->method('send')
+            ->with(
+                $this->config->get('webhook_url'),
+                "🚨 Update Service: 1 error(s) occurred while updating. Check the logs.\n\n" .
+                    'ERROR getUpdatedShows: request failed'
+            );
 
         $counts = $this->runUpdate($tvMazeService, $webhookService);
 
