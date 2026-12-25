@@ -15,51 +15,41 @@ function populateDates(episodes: Episode[], premieres: boolean = false) {
   const currentMonth = getCurrentYearMonth();
   const isCurrentMonth = path === '/' || currentMonth === path.slice(1);
 
-  let currentShowId: number, currentDate: number, firstEpId: number;
-  let sameDayEps = 1;
+  const today = new Date().getDate();
+  const sortedEpisodes = [...episodes].sort(
+    (a, b) => new Date(a.airstamp).getTime() - new Date(b.airstamp).getTime(),
+  );
+  const sameDayGroups = new Map<string, { count: number; epId: number }>();
   let airingTodayCount = 0;
-  episodes.forEach((episode, i) => {
+  sortedEpisodes.forEach(episode => {
     const date = new Date(episode.airstamp).getDate();
     const cardBody = document
       .getElementById(`date-${date}`)
       ?.querySelector('.card-body');
     assertHtmlElement(cardBody);
 
-    if (currentShowId === episode.showId && currentDate === date) {
-      sameDayEps++;
-      currentShowId = episode.showId;
-      if (sameDayEps === 2) {
-        firstEpId = episodes[i - 1].id;
-      }
+    const groupKey = `${episode.showId}-${date}`;
+    const group = sameDayGroups.get(groupKey);
+    if (group) {
+      group.count++;
+      const updateSeasonLabel = (container: Element | null | undefined) => {
+        const season = container
+          ?.querySelector(`#ep-${group.epId}`)
+          ?.querySelector('#season-number');
+        if (season) season.textContent = `${group.count} eps`;
+      };
 
-      const prevEp = cardBody.querySelector(`#ep-${firstEpId}`);
-      if (prevEp) {
-        const sn = prevEp.querySelector('#season-number');
-        if (sn) sn.textContent = `${sameDayEps} eps`;
+      updateSeasonLabel(cardBody);
+      if (isCurrentMonth && date === today && airingTodayContainer) {
+        updateSeasonLabel(
+          airingTodayContainer.querySelector('#airing-today-body'),
+        );
       }
-
-      if (
-        isCurrentMonth &&
-        date === new Date().getDate() &&
-        airingTodayContainer
-      ) {
-        const body = airingTodayContainer.querySelector('#airing-today-body');
-        const prevAiringTodayEp = body?.querySelector(`#ep-${firstEpId}`);
-        const tsn = prevAiringTodayEp?.querySelector('#season-number');
-        if (tsn) tsn.textContent = `${sameDayEps} eps`;
-      }
-
       return;
     }
-    sameDayEps = 1;
-    currentShowId = episode.showId;
-    currentDate = date;
+    sameDayGroups.set(groupKey, { count: 1, epId: episode.id });
 
-    if (
-      isCurrentMonth &&
-      date === new Date().getDate() &&
-      airingTodayContainer
-    ) {
+    if (isCurrentMonth && date === today && airingTodayContainer) {
       airingTodayContainer.classList.remove('hidden');
       const body = airingTodayContainer.querySelector('#airing-today-body');
       if (body) {
@@ -116,7 +106,6 @@ function insertEpisode(
     ? `S${episode.seasonNumber}`
     : `S${episode.seasonNumber} E${episode.episodeNumber ?? 'sp'}`;
 
-  // string children become text nodes — no HTML parsing
   btn.append(name, season);
   btn.addEventListener('click', () => openEpisodeModal(episode));
   el.append(btn);
