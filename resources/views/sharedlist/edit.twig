@@ -1,0 +1,439 @@
+{% extends 'layout.twig' %}
+{% set page_title = 'Edit ' ~ list.title ~ ' |' %}
+{% set page_meta_desc = 'Edit a shared list of TV shows.' %}
+{% set page_robots = 'noindex, nofollow' %}
+
+{% block javascripts %}
+{{ parent() }}
+{{ encore_entry_script_tags('sharedList') }}
+{% endblock %}
+
+{% block content %}
+<section class="mt-6 mb-10 mx-4 lg:mx-auto lg:max-w-2xl flex flex-col gap-8">
+  <div class="space-y-3">
+    <a href="/lists" class="link link-hover text-sm text-base-content/70">← Shared Lists</a>
+    <h1 class="text-2xl font-bold tracking-tight break-words">{{ list.title }}</h1>
+  </div>
+
+  {% if created is defined and created %}
+  <div role="status" class="alert alert-success flex items-center justify-between gap-3">
+    <span class="text-sm">List created! Share the link below. You can keep editing it any time.</span>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke-width="1.5"
+      stroke="currentColor"
+      class="size-5 shrink-0"
+      aria-hidden="true"
+    >
+      <path
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"
+      />
+    </svg>
+  </div>
+  {% elseif saved is defined and saved %}
+  <div role="status" class="alert alert-success flex items-center justify-between gap-3">
+    <span class="text-sm">List saved.</span>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke-width="1.5"
+      stroke="currentColor"
+      class="size-5 shrink-0"
+      aria-hidden="true"
+    >
+      <path
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        d="m11.25 11.25.041-.02a.75.75 0 0 1 1.063.852l-.708 2.836a.75.75 0 0 0 1.063.853l.041-.021M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9-3.75h.008v.008H12V8.25Z"
+      />
+    </svg>
+  </div>
+  {% endif %}
+
+  {% if errors is defined and errors is not empty %}
+  <div role="alert" class="alert alert-error">
+    <ul class="list-disc list-inside text-sm">
+      {% for field, messages in errors %} {% for message in messages %}
+      <li>{{ message }}</li>
+      {% endfor %} {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <div class="card surface bg-base-200 p-5 flex flex-col gap-3">
+    <p class="font-bold text-sm">Share link</p>
+    <p class="text-xs text-base-content/70 leading-relaxed">
+      Anyone with this link can view the list. They don't need an account.
+      Changes you make below are visible immediately.
+    </p>
+    <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
+      <input
+        type="text"
+        readonly
+        class="input input-bordered input-sm w-full font-mono text-xs"
+        value="{{ app_url }}/l/{{ list.token }}"
+        aria-label="Share link"
+        data-share-link="{{ list.id }}"
+      />
+      <button
+        type="button"
+        class="btn btn-sm btn-outline shrink-0"
+        data-copy-url="{{ app_url }}/l/{{ list.token }}"
+      >
+        Copy link
+      </button>
+    </div>
+  </div>
+
+  <form
+    method="post"
+    action="/lists/{{ list.id }}"
+    class="card surface bg-base-200 p-5 flex flex-col gap-5"
+  >
+    {{ csrf.fields | raw }}
+    <input type="hidden" name="_METHOD" value="PATCH" />
+
+    <div class="flex flex-col gap-2">
+      <label for="list-title" class="font-bold">Title</label>
+      <input
+        id="list-title"
+        name="title"
+        type="text"
+        class="input input-bordered {{ errors.title is defined ? 'input-error' }}"
+        maxlength="80"
+        required
+        value="{{ formOld.title is defined ? formOld.title : list.title }}"
+      />
+      {% if errors.title is defined %}
+      <p class="text-sm text-error">{{ errors.title|first }}</p>
+      {% endif %}
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="list-description" class="font-bold"
+        >Description <span class="font-normal text-base-content/60">(optional)</span></label
+      >
+      <textarea
+        id="list-description"
+        name="description"
+        rows="3"
+        class="textarea textarea-bordered {{ errors.description is defined ? 'textarea-error' }}"
+        maxlength="500"
+        placeholder="Add a note to explain this list"
+      >{{ formOld.description is defined ? formOld.description : list.description }}</textarea>
+      {% if errors.description is defined %}
+      <p class="text-sm text-error">{{ errors.description|first }}</p>
+      {% endif %}
+    </div>
+
+    <div>
+      <button type="submit" class="btn btn-primary btn-sm">Save details</button>
+    </div>
+  </form>
+
+  <div class="card surface bg-base-200 p-5 flex flex-col gap-5">
+    <div class="flex flex-col gap-2">
+      <h2 class="font-bold">Shows (<span id="shared-list-count">{{ items|length }}</span>)</h2>
+      <p class="text-sm text-base-content/70 leading-relaxed">
+        Drag the handle to reorder, or use the arrow buttons. Changes to the
+        shows and their order are saved immediately. A list needs at least one
+        show.
+      </p>
+      {% if errors.shows is defined %}
+      <p class="text-sm text-error">{{ errors.shows|first }}</p>
+      {% endif %}
+    </div>
+
+    <div class="relative" data-picker-mode="add" data-list-id="{{ list.id }}">
+      <input
+        id="shared-list-show-search"
+        type="text"
+        class="input input-bordered w-full"
+        placeholder="Search shows to add..."
+        autocomplete="off"
+      />
+      <ul
+        id="shared-list-search-results"
+        class="absolute hidden z-20 mt-1 w-full bg-base-100 rounded-lg p-2 flex-col gap-1 shadow-md max-h-80 overflow-y-auto"
+      ></ul>
+    </div>
+
+    <ul
+      id="shared-list-items"
+      class="flex flex-col gap-3"
+      data-list-id="{{ list.id }}"
+    >
+      {% for item in items %}
+      <li
+        class="flex items-center gap-2 rounded-lg bg-base-100 p-3"
+        data-show-id="{{ item.id }}"
+        data-show-name="{{ item.name }}"
+      >
+        <button
+          type="button"
+          class="drag-handle btn btn-ghost btn-sm btn-square cursor-grab active:cursor-grabbing"
+          draggable="true"
+          aria-label="Drag to reorder {{ item.name }}"
+          title="Drag to reorder"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke-width="1.5"
+            stroke="currentColor"
+            class="size-5"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M3.75 9h16.5m-16.5 6.75h16.5"
+            />
+          </svg>
+        </button>
+        {% if item.imageMedium %}
+        <img
+          src="{{ item.imageMedium }}"
+          alt=""
+          loading="lazy"
+          class="w-10 h-14 object-cover rounded bg-base-200 shrink-0"
+        />
+        {% else %}
+        <div class="w-10 h-14 rounded bg-base-300 flex items-center justify-center text-base-content/40 text-xs shrink-0">
+          TV
+        </div>
+        {% endif %}
+        <a
+          href="/shows/{{ item.id }}-{{ item.slug }}"
+          class="grow min-w-0 truncate font-medium hover:underline"
+          >{{ item.name }}</a
+        >
+        <div class="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            class="move-up btn btn-ghost btn-sm btn-square"
+            aria-label="Move {{ item.name }} up"
+            title="Move up"
+            {%
+            if
+            loop.first
+            %}disabled{%
+            endif
+            %}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="1.5"
+              stroke="currentColor"
+              class="size-5"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4.5 15.75 12 8.25l7.5 7.5"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="move-down btn btn-ghost btn-sm btn-square"
+            aria-label="Move {{ item.name }} down"
+            title="Move down"
+            {%
+            if
+            loop.last
+            %}disabled{%
+            endif
+            %}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="1.5"
+              stroke="currentColor"
+              class="size-5"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="m19.5 8.25-7.5 7.5-7.5-7.5"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="remove-list-show btn btn-ghost btn-sm btn-square text-error"
+            data-show-id="{{ item.id }}"
+            data-show-name="{{ item.name }}"
+            aria-label="Remove {{ item.name }} from list"
+            title="{{ items|length <= 1 ? 'A list needs at least one show' : 'Remove from list' }}"
+            {%
+            if
+            items|length
+            <=
+            1
+            %}disabled{%
+            endif
+            %}
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="1.5"
+              stroke="currentColor"
+              class="size-5"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+              />
+            </svg>
+          </button>
+        </div>
+      </li>
+      {% endfor %}
+    </ul>
+
+    <template id="shared-list-item-template">
+      <li class="flex items-center gap-2 rounded-lg bg-base-100 p-3" data-show-id="">
+        <button
+          type="button"
+          class="drag-handle btn btn-ghost btn-sm btn-square cursor-grab active:cursor-grabbing"
+          draggable="true"
+          title="Drag to reorder"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke-width="1.5"
+            stroke="currentColor"
+            class="size-5"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M3.75 9h16.5m-16.5 6.75h16.5"
+            />
+          </svg>
+        </button>
+        <img
+          data-row-image
+          src=""
+          alt=""
+          loading="lazy"
+          class="hidden w-10 h-14 object-cover rounded bg-base-200 shrink-0"
+        />
+        <div
+          data-row-placeholder
+          class="w-10 h-14 rounded bg-base-300 flex items-center justify-center text-base-content/40 text-xs shrink-0"
+        >
+          TV
+        </div>
+        <a
+          data-row-link
+          href="#"
+          class="grow min-w-0 truncate font-medium hover:underline"
+        ></a>
+        <div class="flex items-center gap-1 shrink-0">
+          <button
+            type="button"
+            class="move-up btn btn-ghost btn-sm btn-square"
+            title="Move up"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="1.5"
+              stroke="currentColor"
+              class="size-5"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M4.5 15.75 12 8.25l7.5 7.5"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="move-down btn btn-ghost btn-sm btn-square"
+            title="Move down"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="1.5"
+              stroke="currentColor"
+              class="size-5"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="m19.5 8.25-7.5 7.5-7.5-7.5"
+              />
+            </svg>
+          </button>
+          <button
+            type="button"
+            class="remove-list-show btn btn-ghost btn-sm btn-square text-error"
+            title="Remove from list"
+          >
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="1.5"
+              stroke="currentColor"
+              class="size-5"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="m14.74 9-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 0 1-2.244 2.077H8.084a2.25 2.25 0 0 1-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 0 0-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 0 1 3.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 0 0-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 0 0-7.5 0"
+              />
+            </svg>
+          </button>
+        </div>
+      </li>
+    </template>
+  </div>
+
+  <div class="card surface bg-base-200 p-5 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div class="space-y-1">
+      <h2 class="font-bold">Delete list</h2>
+      <p class="text-sm text-base-content/70 leading-relaxed">
+        The share link will stop working immediately.
+      </p>
+    </div>
+    <button
+      type="button"
+      class="btn btn-outline btn-error btn-sm shrink-0"
+      data-delete-list="{{ list.id }}"
+      data-list-title="{{ list.title }}"
+    >
+      Delete list
+    </button>
+  </div>
+</section>
+{% endblock %}

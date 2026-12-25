@@ -1,0 +1,131 @@
+{% extends 'layout.twig' %}
+{% set page_title = 'New Shared List |' %}
+{% set page_meta_desc = 'Create a shared list of TV shows.' %}
+{% set page_robots = 'noindex, nofollow' %}
+
+{% block javascripts %}
+{{ parent() }}
+{{ encore_entry_script_tags('sharedList') }}
+{% endblock %}
+
+{% block content %}
+<section class="mt-6 mb-10 mx-4 lg:mx-auto lg:max-w-2xl flex flex-col gap-8">
+  <div class="space-y-3">
+    <a href="/lists" class="link link-hover text-sm text-base-content/70">← Shared Lists</a>
+    <h1 class="text-2xl font-bold tracking-tight">New Shared List</h1>
+    <p class="text-sm text-base-content/70 leading-relaxed">
+      Your followed shows are already selected. Uncheck
+      any you don't want to share, or add other shows below.
+    </p>
+  </div>
+
+  {% if errors is defined and errors is not empty %}
+  <div role="alert" class="alert alert-error">
+    <ul class="list-disc list-inside text-sm">
+      {% for field, messages in errors %} {% for message in messages %}
+      <li>{{ message }}</li>
+      {% endfor %} {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  <form
+    method="post"
+    action="/lists"
+    id="create-shared-list-form"
+    class="flex flex-col gap-8"
+  >
+    {{ csrf.fields | raw }}
+
+    <div class="card surface bg-base-200 p-5 flex flex-col gap-5">
+      <div class="flex flex-col gap-2">
+        <label for="list-title" class="font-bold">Title</label>
+        <input
+          id="list-title"
+          name="title"
+          type="text"
+          class="input input-bordered {{ errors.title is defined ? 'input-error' }}"
+          maxlength="80"
+          required
+          value="{{ formOld.title|default('') }}"
+          placeholder="e.g. My December list"
+        />
+        {% if errors.title is defined %}
+        <p class="text-sm text-error">{{ errors.title|first }}</p>
+        {% endif %}
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label for="list-description" class="font-bold"
+          >Description <span class="font-normal text-base-content/60">(optional)</span></label
+        >
+        <textarea
+          id="list-description"
+          name="description"
+          rows="3"
+          class="textarea textarea-bordered {{ errors.description is defined ? 'textarea-error' }}"
+          maxlength="500"
+          placeholder="Add a note to explain this list"
+        >{{ formOld.description|default('') }}</textarea>
+        {% if errors.description is defined %}
+        <p class="text-sm text-error">{{ errors.description|first }}</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card surface bg-base-200 p-5 flex flex-col gap-5">
+      <div class="flex flex-col gap-2">
+        <h2 class="font-bold">Shows</h2>
+        <p class="text-sm text-base-content/70 leading-relaxed">
+          At least one show is required. You can reorder them after creating
+          the list.
+        </p>
+        {% if errors.shows is defined %}
+        <p class="text-sm text-error">{{ errors.shows|first }}</p>
+        {% endif %}
+      </div>
+
+      <div
+        class="relative"
+        data-picker-mode="select"
+      >
+        <input
+          id="shared-list-show-search"
+          type="text"
+          class="input input-bordered w-full"
+          placeholder="Search shows to add..."
+          autocomplete="off"
+        />
+        <ul
+          id="shared-list-search-results"
+          class="absolute hidden z-20 mt-1 w-full bg-base-100 rounded-lg p-2 flex-col gap-1 shadow-md max-h-80 overflow-y-auto"
+        ></ul>
+      </div>
+
+      <div class="flex items-center justify-between gap-3">
+        <label class="flex items-center gap-2 text-sm cursor-pointer select-none">
+          <input
+            type="checkbox"
+            id="toggle-all-shows"
+            class="checkbox checkbox-sm"
+          />
+          Select all
+        </label>
+      </div>
+
+      <div id="selected-shows" class="flex flex-col gap-3">
+        {% for show in followedShows %} {% include
+        'sharedlist/_show-pick-row.twig' with {'show': show} %} {% endfor %}
+        {% for show in extraShows %} {% include
+        'sharedlist/_show-pick-row.twig' with {'show': show, 'checked': true} %}
+        {% endfor %}
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <button type="submit" class="btn btn-primary">Create list</button>
+      <a href="/lists" class="btn btn-ghost">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

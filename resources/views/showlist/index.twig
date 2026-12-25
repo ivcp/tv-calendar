@@ -66,6 +66,11 @@
       {% endif %} {% for show in shows %} {% include 'components/show-card.twig'
       with {'show': show} %} {% endfor %}
     </div>
+    {% if user and user.verifiedAt %}
+    <div class="flex justify-end">
+      <a href="/lists" class="btn btn-ghost btn-sm">Shared lists →</a>
+    </div>
+    {% endif %}
     {% if pagination.totalPages > 1 %} {% include 'components/pagination.twig'
     with {'pagination': pagination} %} {% endif %}
   </div>

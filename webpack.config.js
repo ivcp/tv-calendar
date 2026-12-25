@@ -26,6 +26,7 @@ Encore
   .addEntry('show', './resources/ts/show')
   .addEntry('importLocalShows', './resources/ts/importLocalShows')
   .addEntry('profile', './resources/ts/profile')
+  .addEntry('sharedList', './resources/ts/sharedList')
 
   .enableTypeScriptLoader()
   // When enabled, Webpack "splits" your files into smaller pieces for greater optimization.

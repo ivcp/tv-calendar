@@ -1,0 +1,122 @@
+{% extends 'layout.twig' %}
+{% set page_title = 'Shared Lists |' %}
+{% set page_meta_desc = 'Create and share hand-picked lists of TV shows.' %}
+{% set page_robots = 'noindex, nofollow' %}
+
+{% block javascripts %}
+{{ parent() }}
+{{ encore_entry_script_tags('sharedList') }}
+{% endblock %}
+
+{% block content %}
+<section class="mt-6 mb-10 mx-4 lg:mx-auto lg:max-w-4xl flex flex-col gap-8">
+  <div class="space-y-2">
+    <h1 class="text-2xl font-bold tracking-tight">Shared Lists</h1>
+    <p class="text-sm text-base-content/70 leading-relaxed">
+      Share a hand-picked list of shows with anyone via a private link.
+      Lists are snapshots. They only change when you edit them.
+    </p>
+  </div>
+
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <span class="text-sm text-base-content/70">{{ lists|length }}/{{ maxLists }} lists</span>
+    <div class="flex items-center gap-3 shrink-0">
+      {% if lists|length < maxLists %}
+      <a href="/lists/create" class="btn btn-primary btn-sm">New list</a>
+      {% else %}
+      <span
+        class="btn btn-primary btn-sm btn-disabled"
+        title="You can have up to {{ maxLists }} lists"
+        >New list</span
+      >
+      {% endif %}
+    </div>
+  </div>
+
+  {% if errors is defined and errors is not empty %}
+  <div role="alert" class="alert alert-error">
+    <ul class="list-disc list-inside text-sm">
+      {% for field, messages in errors %} {% for message in messages %}
+      <li>{{ message }}</li>
+      {% endfor %} {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+
+  {% if lists is empty %}
+  <div class="card surface bg-base-200 p-8 flex flex-col items-center text-center gap-4">
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke-width="1.5"
+      stroke="currentColor"
+      class="size-10 text-base-content/40"
+      aria-hidden="true"
+    >
+      <path
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z"
+      />
+    </svg>
+    <p class="font-bold">You haven't created any lists yet</p>
+    <p class="text-sm text-base-content/70 max-w-md">
+      Create a list, pick the shows you want to share, and send the link to
+      anyone. They don't need an account to view it.
+    </p>
+  </div>
+  {% else %}
+  <ul class="flex flex-col gap-4">
+    {% for list in lists %}
+    <li class="card surface bg-base-200 p-5 flex flex-col gap-5" data-list-id="{{ list.id }}">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <div class="min-w-0 space-y-2">
+          <h2 class="font-bold break-words">{{ list.title }}</h2>
+          <p class="text-xs uppercase text-base-content/60">
+            {{ list.showCount }} {{ list.showCount == 1 ? 'show' : 'shows' }}
+          </p>
+          {% if list.description %}
+          <p class="text-sm text-base-content/70 break-words leading-relaxed">{{ list.description }}</p>
+          {% endif %}
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <a
+            href="/lists/{{ list.id }}/edit"
+            class="btn btn-outline btn-sm"
+            >Edit</a
+          >
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm text-error"
+            data-delete-list="{{ list.id }}"
+            data-list-title="{{ list.title }}"
+          >
+            Delete
+          </button>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <input
+          type="text"
+          readonly
+          class="input input-bordered input-sm w-full font-mono text-xs"
+          value="{{ app_url }}/l/{{ list.token }}"
+          aria-label="Share link for {{ list.title }}"
+          data-share-link="{{ list.id }}"
+        />
+        <button
+          type="button"
+          class="btn btn-sm btn-outline shrink-0"
+          data-copy-url="{{ app_url }}/l/{{ list.token }}"
+        >
+          Copy link
+        </button>
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endblock %}

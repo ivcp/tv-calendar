@@ -168,6 +168,56 @@ async function logoutEverywhere(): Promise<Result> {
   }
 }
 
+async function deleteSharedList(listId: string | number): Promise<Result> {
+  try {
+    return await getResult(`/lists/${listId}`, 'DELETE', {
+      _METHOD: 'DELETE',
+    });
+  } catch (error) {
+    return { error: true, messages: ['something went wrong'] };
+  }
+}
+
+async function reorderSharedList(
+  listId: string | number,
+  showIds: string[],
+): Promise<Result> {
+  try {
+    return await getResult(`/lists/${listId}/order`, 'PATCH', {
+      _METHOD: 'PATCH',
+      shows: showIds,
+    });
+  } catch (error) {
+    return { error: true, messages: ['something went wrong'] };
+  }
+}
+
+async function addSharedListShow(
+  listId: string | number,
+  showId: string | number,
+): Promise<Result> {
+  try {
+    return await getResult(`/lists/${listId}/shows`, 'POST', { showId });
+  } catch (error) {
+    return { error: true, messages: ['something went wrong'] };
+  }
+}
+
+async function removeSharedListShow(
+  listId: string | number,
+  showId: string | number,
+): Promise<Result> {
+  try {
+    return await getResult(
+      `/lists/${listId}/shows/${showId}`,
+      'DELETE',
+      { _METHOD: 'DELETE' },
+    );
+  } catch (error) {
+    return { error: true, messages: ['something went wrong'] };
+  }
+}
+
 async function getStarring(url: string): Promise<Result> {
   try {
     const response = await fetch(url);
@@ -207,13 +257,14 @@ async function getResult(
     if ([400, 403, 404, 422, 429].includes(response.status)) {
       const json = await response.json();
       if (response.status === 422) {
-        return {
-          error: true,
-          messages:
-            url === '/profile'
-              ? Object.values(json.errors)
-              : json.errors.showId,
-        };
+        const errors = json.errors ?? {};
+        const messages =
+          url === '/profile'
+            ? Object.values(errors)
+            : Array.isArray(errors.showId)
+              ? errors.showId
+              : Object.values(errors).flat();
+        return { error: true, messages };
       }
       return { error: true, messages: [json.msg] };
     }
@@ -224,7 +275,7 @@ async function getResult(
   if (method === 'GET') {
     return { error: false, messages: [], body: json };
   }
-  return { error: false, messages: [json.msg] };
+  return { error: false, messages: [json.msg], body: json };
 }
 
 function getCsrfFields(): object {
@@ -265,4 +316,8 @@ export {
   sendTestDiscord,
   logoutEverywhere,
   getStarring,
+  deleteSharedList,
+  reorderSharedList,
+  addSharedListShow,
+  removeSharedListShow,
 };
