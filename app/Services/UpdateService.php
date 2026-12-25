@@ -29,13 +29,12 @@ class UpdateService
         $epUpdatedCount = 0;
         $epRemovedCount = 0;
         $showsSkipped = 0;
-        $errors = 0;
+        $errors = [];
 
         $updatedShows = $this->tvMazeService->getUpdatedShows();
 
         if ($updatedShows === null) {
-            $errors += 1;
-            error_log('ERROR getUpdatedShows: request failed');
+            $this->recordError($errors, 'ERROR getUpdatedShows: request failed');
         }
 
         if (!$updatedShows) {
@@ -122,15 +121,13 @@ class UpdateService
         try {
             $connection->executeStatement('ANALYZE shows');
         } catch (\Exception $e) {
-            $errors += 1;
-            error_log('Failed to analyze shows table: ' . $e->getMessage());
+            $this->recordError($errors, 'Failed to analyze shows table: ' . $e->getMessage());
         }
 
         try {
             $connection->executeStatement('ANALYZE episodes');
         } catch (\Exception $e) {
-            $errors += 1;
-            error_log('Failed to analyze episodes table: ' . $e->getMessage());
+            $this->recordError($errors, 'Failed to analyze episodes table: ' . $e->getMessage());
         }
 
         $this->report(
@@ -159,9 +156,10 @@ class UpdateService
         int $epUpdatedCount,
         int $epRemovedCount,
         int $showsSkipped,
-        int $errors
+        array $errors
     ): void {
         $dateTime = (new DateTime())->format('Y-m-d H:i:s');
+        $errorCount = count($errors);
 
         echo <<<UPDATE
         --------------------------
@@ -172,17 +170,24 @@ class UpdateService
         SHOWS SKIPPED: $showsSkipped 
         EPISODES UPDATED: $epUpdatedCount 
         EPISODES REMOVED:  $epRemovedCount
-        ERRORS: $errors
+        ERRORS: $errorCount
         --------------------------\n 
         UPDATE;
 
         if ($errors) {
             $this->webhookService->send(
                 $this->config->get('webhook_url'),
-                "🚨 Update Service: $errors error(s)" .
-                    " occurred while updating. Check the logs."
+                "🚨 Update Service: $errorCount error(s)" .
+                    " occurred while updating. Check the logs.\n\n" .
+                    implode("\n", $errors)
             );
         }
+    }
+
+    private function recordError(array &$errors, string $message): void
+    {
+        $errors[] = $message;
+        error_log($message);
     }
 
     private function insertShowsAndEpisodes(
@@ -190,14 +195,13 @@ class UpdateService
         array $feedTimestamps,
         int &$showInsertCount,
         int &$epInsertCount,
-        int &$errors
+        array &$errors
     ): void {
 
         try {
             $insertedShows = $this->showService->insertShows($showsToInsert);
         } catch (\Throwable $e) {
-            $errors += 1;
-            error_log('ERROR insertShows: ' . $e->getMessage());
+            $this->recordError($errors, 'ERROR insertShows: ' . $e->getMessage());
             return;
         }
 
@@ -208,14 +212,15 @@ class UpdateService
             try {
                 $episodes = $this->tvMazeService->getEpisodes($show->tvMazeId);
             } catch (GuzzleException $e) {
-                $errors += 1;
-                error_log('ERROR getEpisodes: ' . $e->getMessage());
+                $this->recordError($errors, 'ERROR getEpisodes: ' . $e->getMessage());
                 continue;
             }
 
             if ($episodes === null) {
-                $errors += 1;
-                error_log("ERROR getEpisodes for $show->tvMazeId: request failed, skipping episodes");
+                $this->recordError(
+                    $errors,
+                    "ERROR getEpisodes for $show->tvMazeId: request failed, skipping episodes"
+                );
                 continue;
             }
 
@@ -223,8 +228,10 @@ class UpdateService
                 $insertedEpisodes = $this->episodeService->insertEpisodes($episodes);
                 $epInsertCount += $insertedEpisodes;
             } catch (\Throwable $e) {
-                $errors += 1;
-                error_log("ERROR insert episodes for $show->tvMazeId: " . $e->getMessage());
+                $this->recordError(
+                    $errors,
+                    "ERROR insert episodes for $show->tvMazeId: " . $e->getMessage()
+                );
                 continue;
             }
 
@@ -245,7 +252,7 @@ class UpdateService
         int &$showUpdatedCount,
         int &$epUpdatedCount,
         int &$epRemovedCount,
-        int &$errors
+        array &$errors
     ): void {
 
 
@@ -253,8 +260,7 @@ class UpdateService
             $updatedShows = $this->showService->updateShows($showsToUpdate);
             $showUpdatedCount += $updatedShows;
         } catch (\Throwable $e) {
-            $errors += 1;
-            error_log('ERROR update shows: ' . $e->getMessage());
+            $this->recordError($errors, 'ERROR update shows: ' . $e->getMessage());
             return;
         }
 
@@ -264,22 +270,23 @@ class UpdateService
             try {
                 $episodes = $this->tvMazeService->getEpisodes($show->tvMazeId);
             } catch (GuzzleException $e) {
-                $errors += 1;
-                error_log('ERROR getEpisodes: ' . $e->getMessage());
+                $this->recordError($errors, 'ERROR getEpisodes: ' . $e->getMessage());
                 continue;
             }
 
             if ($episodes === null) {
-                $errors += 1;
-                error_log("ERROR getEpisodes for $show->tvMazeId: request failed, skipping show");
+                $this->recordError(
+                    $errors,
+                    "ERROR getEpisodes for $show->tvMazeId: request failed, skipping show"
+                );
                 continue;
             }
 
             $episodesInDb = $this->showService->getById($showId)->getEpisodes();
 
             if ($episodes === [] && !$episodesInDb->isEmpty()) {
-                $errors += 1;
-                error_log(
+                $this->recordError(
+                    $errors,
                     "ERROR getEpisodes for $show->tvMazeId: empty list returned while " .
                         $episodesInDb->count() . " episodes exist in DB, skipping show"
                 );
@@ -306,8 +313,10 @@ class UpdateService
                     $updatedEpisodesNumber = $this->episodeService->updateEpisodes($epsToUpdateFiltered, $showId);
                     $epUpdatedCount += $updatedEpisodesNumber;
                 } catch (\Throwable $e) {
-                    $errors += 1;
-                    error_log("ERROR updateEpisodes for $show->tvMazeId: " . $e->getMessage());
+                    $this->recordError(
+                        $errors,
+                        "ERROR updateEpisodes for $show->tvMazeId: " . $e->getMessage()
+                    );
                     continue;
                 }
             }
@@ -321,8 +330,10 @@ class UpdateService
                     $insertedEpisodes = $this->episodeService->insertEpisodes($episodesToInsert);
                     $epInsertCount += $insertedEpisodes;
                 } catch (\Throwable $e) {
-                    $errors += 1;
-                    error_log("ERROR update insertEpisodes for $show->tvMazeId: " . $e->getMessage());
+                    $this->recordError(
+                        $errors,
+                        "ERROR update insertEpisodes for $show->tvMazeId: " . $e->getMessage()
+                    );
                     continue;
                 }
             }
@@ -333,8 +344,10 @@ class UpdateService
                     $removedEpisodes = $this->episodeService->removeEpisodes($episodesToRemove);
                     $epRemovedCount += $removedEpisodes;
                 } catch (\Throwable $e) {
-                    $errors += 1;
-                    error_log("ERROR update removeEpisodes: $show->tvMazeId: " . $e->getMessage());
+                    $this->recordError(
+                        $errors,
+                        "ERROR update removeEpisodes: $show->tvMazeId: " . $e->getMessage()
+                    );
                     continue;
                 }
             }
@@ -362,7 +375,7 @@ class UpdateService
      * Record a show as synced. Only called after every operation for that show
      * succeeded, so failures are retried on the next run.
      **/
-    private function advanceUpdatedAt(ShowData $show, array $feedTimestamps, int &$errors): void
+    private function advanceUpdatedAt(ShowData $show, array $feedTimestamps, array &$errors): void
     {
         $updatedAt = $this->resolveUpdatedAt($show, $feedTimestamps);
 
@@ -373,8 +386,10 @@ class UpdateService
         try {
             $this->showService->updateTvMazeUpdatedAt($show->tvMazeId, $updatedAt);
         } catch (\Throwable $e) {
-            $errors += 1;
-            error_log("ERROR update tv_maze_updated_at for $show->tvMazeId: " . $e->getMessage());
+            $this->recordError(
+                $errors,
+                "ERROR update tv_maze_updated_at for $show->tvMazeId: " . $e->getMessage()
+            );
         }
     }
 }

@@ -10,6 +10,8 @@ use GuzzleHttp\Exception\GuzzleException;
 
 class WebhookService
 {
+    private const MAX_CONTENT_LENGTH = 2000;
+
     public function __construct(
         private readonly Client $client
     ) {}
@@ -22,6 +24,8 @@ class WebhookService
         if (!$url) {
             return;
         }
+
+        $content = mb_substr($content, 0, self::MAX_CONTENT_LENGTH, 'UTF-8');
 
         try {
             $response = $this->client->post($url, [

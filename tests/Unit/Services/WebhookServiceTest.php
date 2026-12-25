@@ -42,6 +42,22 @@ class WebhookServiceTest extends TestCase
         );
     }
 
+    public function testTruncatesContentToDiscordLimit(): void
+    {
+        $history = [];
+        $client = $this->getClient([new Response(204)], $history);
+
+        (new WebhookService($client))->send(
+            'https://discord.test/webhook',
+            str_repeat('a', 2001)
+        );
+
+        $this->assertSame(
+            ['content' => str_repeat('a', 2000)],
+            json_decode((string) $history[0]['request']->getBody(), true)
+        );
+    }
+
     public function testDoesNotThrowOnErrorResponse(): void
     {
         $history = [];
