@@ -62,7 +62,6 @@ class SharedListController
 
         return $this->twig->render($response, 'sharedlist/public.twig', [
             'list' => [
-                'id' => $list->getId(),
                 'title' => $list->getTitle(),
                 'description' => $list->getDescription(),
                 'token' => $list->getToken(),
@@ -79,7 +78,6 @@ class SharedListController
     {
         $user = $request->getAttribute('user');
         $lists = array_map(fn (SharedList $list) => [
-            'id' => $list->getId(),
             'title' => $list->getTitle(),
             'description' => $list->getDescription(),
             'token' => $list->getToken(),
@@ -151,14 +149,14 @@ class SharedListController
         );
 
         return $response
-            ->withHeader('Location', '/lists/' . $list->getId() . '/edit?created=1')
+            ->withHeader('Location', '/lists/' . $list->getToken() . '/edit?created=1')
             ->withStatus(302);
     }
 
     public function editView(Request $request, Response $response, array $args): Response
     {
         $user = $request->getAttribute('user');
-        $list = $this->sharedListService->getOwned($user, (int) $args['listId']);
+        $list = $this->sharedListService->getOwnedByToken($user, (string) $args['token']);
         $query = $request->getQueryParams();
 
         $items = array_map(function ($item): array {
@@ -174,7 +172,6 @@ class SharedListController
 
         return $this->twig->render($response, 'sharedlist/edit.twig', [
             'list' => [
-                'id' => $list->getId(),
                 'title' => $list->getTitle(),
                 'description' => $list->getDescription(),
                 'token' => $list->getToken(),
@@ -192,10 +189,12 @@ class SharedListController
             ->make(UpdateSharedListRequestValidator::class)
             ->validate($request->getParsedBody());
 
+        $user = $request->getAttribute('user');
+        $owned = $this->sharedListService->getOwnedByToken($user, (string) $args['token']);
         $description = $params['description'] ?? null;
         $list = $this->sharedListService->updateDetails(
-            $request->getAttribute('user'),
-            (int) $args['listId'],
+            $user,
+            $owned->getId(),
             (string) $params['title'],
             is_string($description) ? $description : null
         );
@@ -205,7 +204,7 @@ class SharedListController
         }
 
         return $response
-            ->withHeader('Location', '/lists/' . $list->getId() . '/edit?saved=1')
+            ->withHeader('Location', '/lists/' . $list->getToken() . '/edit?saved=1')
             ->withStatus(302);
     }
 
@@ -215,9 +214,11 @@ class SharedListController
             ->make(ReorderSharedListRequestValidator::class)
             ->validate($request->getParsedBody());
 
+        $user = $request->getAttribute('user');
+        $list = $this->sharedListService->getOwnedByToken($user, (string) $args['token']);
         $this->sharedListService->reorder(
-            $request->getAttribute('user'),
-            (int) $args['listId'],
+            $user,
+            $list->getId(),
             is_array($params['shows']) ? $params['shows'] : []
         );
 
@@ -231,9 +232,11 @@ class SharedListController
             ->validate($request->getParsedBody());
 
         $showId = (int) $params['showId'];
+        $user = $request->getAttribute('user');
+        $list = $this->sharedListService->getOwnedByToken($user, (string) $args['token']);
         $this->sharedListService->addShow(
-            $request->getAttribute('user'),
-            (int) $args['listId'],
+            $user,
+            $list->getId(),
             $showId
         );
 
@@ -259,9 +262,11 @@ class SharedListController
             ->make(ShowRequestValidator::class)
             ->validate($args);
 
+        $user = $request->getAttribute('user');
+        $list = $this->sharedListService->getOwnedByToken($user, (string) $args['token']);
         $this->sharedListService->removeShow(
-            $request->getAttribute('user'),
-            (int) $args['listId'],
+            $user,
+            $list->getId(),
             (int) $params['showId']
         );
 
@@ -270,9 +275,11 @@ class SharedListController
 
     public function delete(Request $request, Response $response, array $args): Response
     {
+        $user = $request->getAttribute('user');
+        $list = $this->sharedListService->getOwnedByToken($user, (string) $args['token']);
         $this->sharedListService->delete(
-            $request->getAttribute('user'),
-            (int) $args['listId']
+            $user,
+            $list->getId()
         );
 
         if ($this->requestService->isXhr($request)) {

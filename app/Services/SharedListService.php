@@ -211,6 +211,17 @@ class SharedListService
         return $list;
     }
 
+    public function getOwnedByToken(User $user, string $token): SharedList
+    {
+        $list = $this->findByToken($token);
+
+        if (! $list || $list->getUser()->getId() !== $user->getId()) {
+            throw new NotFoundException();
+        }
+
+        return $list;
+    }
+
     public function findByToken(string $token): ?SharedList
     {
         return $this->entityManager->getRepository(SharedList::class)->findOneBy(['token' => $token]);

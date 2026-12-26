@@ -56,7 +56,7 @@ final class SharedListControllerTest extends TestCase
         );
 
         $this->assertSame(302, $response->getStatusCode());
-        $this->assertSame('/lists/7/edit?created=1', $response->getHeaderLine('Location'));
+        $this->assertSame('/lists/token7/edit?created=1', $response->getHeaderLine('Location'));
     }
 
     public function testUpdateReturnsJsonForXhrAndRedirectsOtherwise(): void
@@ -66,30 +66,43 @@ final class SharedListControllerTest extends TestCase
 
         $this->sharedListService
             ->expects($this->exactly(2))
+            ->method('getOwnedByToken')
+            ->with($user, 'token7')
+            ->willReturn($list);
+
+        $this->sharedListService
+            ->expects($this->exactly(2))
             ->method('updateDetails')
             ->with($user, 7, 'New title', null)
             ->willReturn($list);
 
         $xhrResponse = $this->controller()->update(
-            $this->request($user, ['title' => 'New title'], '/lists/7')->withHeader('X-Requested-With', 'XMLHttpRequest'),
+            $this->request($user, ['title' => 'New title'], '/lists/token7')->withHeader('X-Requested-With', 'XMLHttpRequest'),
             new Response(),
-            ['listId' => '7']
+            ['token' => 'token7']
         );
         $this->assertSame(200, $xhrResponse->getStatusCode());
         $this->assertSame('list saved', $this->json($xhrResponse)['msg'] ?? null);
 
         $pageResponse = $this->controller()->update(
-            $this->request($user, ['title' => 'New title'], '/lists/7'),
+            $this->request($user, ['title' => 'New title'], '/lists/token7'),
             new Response(),
-            ['listId' => '7']
+            ['token' => 'token7']
         );
         $this->assertSame(302, $pageResponse->getStatusCode());
-        $this->assertSame('/lists/7/edit?saved=1', $pageResponse->getHeaderLine('Location'));
+        $this->assertSame('/lists/token7/edit?saved=1', $pageResponse->getHeaderLine('Location'));
     }
 
     public function testReorderAddAndRemoveDelegateToTheService(): void
     {
         $user = $this->user();
+        $list = $this->listMock(7);
+
+        $this->sharedListService
+            ->expects($this->exactly(3))
+            ->method('getOwnedByToken')
+            ->with($user, 'token7')
+            ->willReturn($list);
 
         $this->sharedListService
             ->expects($this->once())
@@ -107,23 +120,23 @@ final class SharedListControllerTest extends TestCase
             ->with($user, 7, 12);
 
         $reorder = $this->controller()->reorder(
-            $this->request($user, ['shows' => ['3', '1', '2']], '/lists/7/order'),
+            $this->request($user, ['shows' => ['3', '1', '2']], '/lists/token7/order'),
             new Response(),
-            ['listId' => '7']
+            ['token' => 'token7']
         );
         $this->assertSame(200, $reorder->getStatusCode());
 
         $add = $this->controller()->addShow(
-            $this->request($user, ['showId' => 12], '/lists/7/shows'),
+            $this->request($user, ['showId' => 12], '/lists/token7/shows'),
             new Response(),
-            ['listId' => '7']
+            ['token' => 'token7']
         );
         $this->assertSame(200, $add->getStatusCode());
 
         $remove = $this->controller()->removeShow(
-            $this->request($user, [], '/lists/7/shows/12'),
+            $this->request($user, [], '/lists/token7/shows/12'),
             new Response(),
-            ['listId' => '7', 'showId' => '12']
+            ['token' => 'token7', 'showId' => '12']
         );
         $this->assertSame(200, $remove->getStatusCode());
     }
@@ -131,6 +144,13 @@ final class SharedListControllerTest extends TestCase
     public function testDeleteReturnsJsonForXhrAndRedirectsOtherwise(): void
     {
         $user = $this->user();
+        $list = $this->listMock(7);
+
+        $this->sharedListService
+            ->expects($this->exactly(2))
+            ->method('getOwnedByToken')
+            ->with($user, 'token7')
+            ->willReturn($list);
 
         $this->sharedListService
             ->expects($this->exactly(2))
@@ -138,17 +158,17 @@ final class SharedListControllerTest extends TestCase
             ->with($user, 7);
 
         $xhr = $this->controller()->delete(
-            $this->request($user, [], '/lists/7')->withHeader('X-Requested-With', 'XMLHttpRequest'),
+            $this->request($user, [], '/lists/token7')->withHeader('X-Requested-With', 'XMLHttpRequest'),
             new Response(),
-            ['listId' => '7']
+            ['token' => 'token7']
         );
         $this->assertSame(200, $xhr->getStatusCode());
         $this->assertSame('list deleted', $this->json($xhr)['msg'] ?? null);
 
         $page = $this->controller()->delete(
-            $this->request($user, [], '/lists/7'),
+            $this->request($user, [], '/lists/token7'),
             new Response(),
-            ['listId' => '7']
+            ['token' => 'token7']
         );
         $this->assertSame(302, $page->getStatusCode());
         $this->assertSame('/lists', $page->getHeaderLine('Location'));
@@ -171,6 +191,7 @@ final class SharedListControllerTest extends TestCase
     {
         $list = $this->createMock(SharedList::class);
         $list->method('getId')->willReturn($id);
+        $list->method('getToken')->willReturn('token' . $id);
 
         return $list;
     }

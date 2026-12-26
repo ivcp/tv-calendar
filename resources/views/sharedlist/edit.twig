@@ -78,7 +78,7 @@
         class="input input-bordered input-sm w-full font-mono text-xs"
         value="{{ app_url }}/l/{{ list.token }}"
         aria-label="Share link"
-        data-share-link="{{ list.id }}"
+        data-share-link="{{ list.token }}"
       />
       <button
         type="button"
@@ -92,7 +92,7 @@
 
   <form
     method="post"
-    action="/lists/{{ list.id }}"
+    action="/lists/{{ list.token }}"
     class="card surface bg-base-200 p-5 flex flex-col gap-5"
   >
     {{ csrf.fields | raw }}
@@ -149,7 +149,7 @@
       {% endif %}
     </div>
 
-    <div class="relative" data-picker-mode="add" data-list-id="{{ list.id }}">
+    <div class="relative" data-picker-mode="add" data-list-token="{{ list.token }}">
       <input
         id="shared-list-show-search"
         type="text"
@@ -166,7 +166,7 @@
     <ul
       id="shared-list-items"
       class="flex flex-col gap-3"
-      data-list-id="{{ list.id }}"
+      data-list-token="{{ list.token }}"
     >
       {% for item in items %}
       <li
@@ -429,7 +429,7 @@
     <button
       type="button"
       class="btn btn-outline btn-error btn-sm shrink-0"
-      data-delete-list="{{ list.id }}"
+      data-delete-list="{{ list.token }}"
       data-list-title="{{ list.title }}"
     >
       Delete list

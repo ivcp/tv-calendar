@@ -206,6 +206,22 @@ final class SharedListServiceTest extends TestCase
             $this->addToAssertionCount(1);
         }
 
+        $this->assertSame($list->getId(), $this->service->getOwnedByToken($owner, $token)->getId());
+
+        try {
+            $this->service->getOwnedByToken($other, $token);
+            $this->fail('Expected NotFoundException for another user by token');
+        } catch (NotFoundException) {
+            $this->addToAssertionCount(1);
+        }
+
+        try {
+            $this->service->getOwnedByToken($owner, 'missing-token');
+            $this->fail('Expected NotFoundException for missing token');
+        } catch (NotFoundException) {
+            $this->addToAssertionCount(1);
+        }
+
         $reloaded = $this->entityManager->find(SharedList::class, $list->getId());
         $this->assertSame('Updated', $reloaded->getTitle());
     }

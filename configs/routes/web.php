@@ -45,12 +45,12 @@ return function (App $app) {
         $lists->get('', [SharedListController::class, 'index']);
         $lists->get('/create', [SharedListController::class, 'createView']);
         $lists->post('', [SharedListController::class, 'store']);
-        $lists->get('/{listId:[0-9]+}/edit', [SharedListController::class, 'editView']);
-        $lists->patch('/{listId:[0-9]+}', [SharedListController::class, 'update']);
-        $lists->patch('/{listId:[0-9]+}/order', [SharedListController::class, 'reorder']);
-        $lists->post('/{listId:[0-9]+}/shows', [SharedListController::class, 'addShow']);
-        $lists->delete('/{listId:[0-9]+}/shows/{showId:[0-9]+}', [SharedListController::class, 'removeShow']);
-        $lists->delete('/{listId:[0-9]+}', [SharedListController::class, 'delete']);
+        $lists->get('/{token:[A-Za-z0-9_-]+}/edit', [SharedListController::class, 'editView']);
+        $lists->patch('/{token:[A-Za-z0-9_-]+}', [SharedListController::class, 'update']);
+        $lists->patch('/{token:[A-Za-z0-9_-]+}/order', [SharedListController::class, 'reorder']);
+        $lists->post('/{token:[A-Za-z0-9_-]+}/shows', [SharedListController::class, 'addShow']);
+        $lists->delete('/{token:[A-Za-z0-9_-]+}/shows/{showId:[0-9]+}', [SharedListController::class, 'removeShow']);
+        $lists->delete('/{token:[A-Za-z0-9_-]+}', [SharedListController::class, 'delete']);
     })->add(VerifiedMiddleware::class)->add(AuthMiddleware::class);
 
     $app->group('', function (RouteCollectorProxy $guest) {

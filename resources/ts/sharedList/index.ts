@@ -201,7 +201,7 @@ const setupShowPicker = (reorder: ReorderHandle | null) => {
 
   const picker = searchInput.closest<HTMLElement>('[data-picker-mode]');
   const mode = picker?.dataset.pickerMode;
-  const listId = picker?.dataset.listId;
+  const listToken = picker?.dataset.listToken;
   const selectedContainer = document.getElementById('selected-shows');
 
   let controller: AbortController | null = null;
@@ -234,13 +234,13 @@ const setupShowPicker = (reorder: ReorderHandle | null) => {
       return;
     }
 
-    if (mode === 'add' && listId) {
+    if (mode === 'add' && listToken) {
       if (reorder?.hasShow(show.id)) {
         notification(['This show is already in the list'], 'alert-info');
         return;
       }
       button.disabled = true;
-      const result = await addSharedListShow(listId, show.id);
+      const result = await addSharedListShow(listToken, show.id);
       if (result.error) {
         button.disabled = false;
         notification(result.messages, 'alert-error');
@@ -343,8 +343,8 @@ const setupReorder = (): ReorderHandle | null => {
   if (!(list instanceof HTMLElement)) {
     return null;
   }
-  const listId = list.dataset.listId;
-  if (!listId) {
+  const listToken = list.dataset.listToken;
+  if (!listToken) {
     return null;
   }
   const template = document.getElementById('shared-list-item-template');
@@ -399,7 +399,7 @@ const setupReorder = (): ReorderHandle | null => {
     const showIds = getItems()
       .map(item => item.dataset.showId ?? '')
       .filter(id => id !== '');
-    const result = await reorderSharedList(listId, showIds);
+    const result = await reorderSharedList(listToken, showIds);
     saving = false;
     if (result.error) {
       notification(result.messages, 'alert-error');
@@ -513,7 +513,7 @@ const setupReorder = (): ReorderHandle | null => {
           return;
         }
         removeButton.disabled = true;
-        const result = await removeSharedListShow(listId, showId);
+        const result = await removeSharedListShow(listToken, showId);
         if (result.error) {
           removeButton.disabled = false;
           notification(result.messages, 'alert-error');

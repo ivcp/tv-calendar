@@ -124,7 +124,6 @@ final class SharedListPublicPageTest extends TestCase
     {
         [$user, $showA] = $this->seed();
         $list = $this->sharedListService->create($user, 'Owner list', null, [$showA->getId()]);
-        $listId = $list->getId();
         $token = $list->getToken();
 
         $this->entityManager->clear();
@@ -137,7 +136,7 @@ final class SharedListPublicPageTest extends TestCase
         $this->assertSame(200, $response->getStatusCode());
         $body = (string) $response->getBody();
         $this->assertStringContainsString('Edit list', $body);
-        $this->assertStringContainsString('/lists/' . $listId . '/edit', $body);
+        $this->assertStringContainsString('/lists/' . $token . '/edit', $body);
         $this->assertStringNotContainsString('Follow these shows on ', $body);
         $this->assertStringNotContainsString('owner-secret@example.com', $body);
     }
