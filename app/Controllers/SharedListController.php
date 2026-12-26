@@ -128,12 +128,18 @@ class SharedListController
     public function index(Request $request, Response $response): Response
     {
         $user = $request->getAttribute('user');
-        $lists = array_map(fn (SharedList $list) => [
-            'title' => $list->getTitle(),
-            'description' => $list->getDescription(),
-            'token' => $list->getToken(),
-            'showCount' => $this->sharedListService->countItems($list),
-        ], $this->sharedListService->getListsForUser($user));
+        $lists = array_map(function (SharedList $list): array {
+            $wasUpdated = $list->getUpdatedAt()->getTimestamp() > $list->getCreatedAt()->getTimestamp();
+
+            return [
+                'title' => $list->getTitle(),
+                'description' => $list->getDescription(),
+                'token' => $list->getToken(),
+                'showCount' => $this->sharedListService->countItems($list),
+                'dateLabel' => $wasUpdated ? 'Updated' : 'Created',
+                'date' => $wasUpdated ? $list->getUpdatedAt() : $list->getCreatedAt(),
+            ];
+        }, $this->sharedListService->getListsForUser($user));
 
         return $this->twig->render($response, 'sharedlist/index.twig', [
             'lists' => $lists,
