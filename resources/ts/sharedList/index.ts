@@ -168,7 +168,7 @@ const setupViewerActions = () => {
 
   const markAdded = (button: HTMLButtonElement) => {
     button.disabled = true;
-    button.textContent = user ? 'On your list' : 'Added';
+    button.textContent = 'On your list';
     button.classList.remove('btn-primary');
     button.classList.add('btn-outline');
   };
