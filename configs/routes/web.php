@@ -32,6 +32,8 @@ return function (App $app) {
     $app->get('/search', [ShowController::class, 'search']);
     $app->get('/sitemap.xml', [SitemapController::class, 'generate']);
 
+    $app->get('/l/{token:[A-Za-z0-9_-]+}', [SharedListController::class, 'show']);
+
     $app->get('/showlist', [ShowController::class, 'index']);
     $app->group('/showlist', function (RouteCollectorProxy $showlist) {
         $showlist->post('', [ShowController::class, 'store']);

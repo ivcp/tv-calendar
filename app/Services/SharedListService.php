@@ -11,6 +11,7 @@ use App\Entity\User;
 use App\Exception\NotFoundException;
 use App\Exception\UnverifiedUserException;
 use App\Exception\ValidationException;
+use DateTime;
 use Doctrine\ORM\EntityManager;
 use RuntimeException;
 
@@ -109,6 +110,7 @@ class SharedListService
         foreach ($ids as $position => $showId) {
             $itemsByShowId[$showId]->setPosition($position);
         }
+        $this->touch($list);
 
         $this->entityManager->flush();
 
@@ -146,6 +148,7 @@ class SharedListService
         $item->setPosition($maxPosition === null ? 0 : (int) $maxPosition + 1);
 
         $this->entityManager->persist($item);
+        $this->touch($list);
         $this->entityManager->flush();
 
         return $list;
@@ -181,6 +184,7 @@ class SharedListService
             $item->setPosition($position);
             $position++;
         }
+        $this->touch($list);
 
         $this->entityManager->flush();
 
@@ -240,6 +244,13 @@ class SharedListService
     public function countItems(SharedList $list): int
     {
         return $this->entityManager->getRepository(SharedListItem::class)->count(['list' => $list]);
+    }
+
+    private function touch(SharedList $list): void
+    {
+        // Marks the parent list dirty so the timestamp listener bumps updated_at
+        // when only items were changed.
+        $list->setUpdatedAt(new DateTime());
     }
 
     private function assertVerified(User $user): void

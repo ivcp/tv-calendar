@@ -7,6 +7,7 @@ namespace App\Controllers;
 use App\Contracts\RequestValidatorFactoryInterface;
 use App\Entity\SharedList;
 use App\Entity\Show;
+use App\Exception\NotFoundException;
 use App\RequestValidators\CreateSharedListRequestValidator;
 use App\RequestValidators\ReorderSharedListRequestValidator;
 use App\RequestValidators\ShowRequestValidator;
@@ -31,6 +32,48 @@ class SharedListController
         private readonly RequestService $requestService,
         private readonly ResponseFormatter $responseFormatter,
     ) {}
+
+    public function show(Request $request, Response $response, array $args): Response
+    {
+        $list = $this->sharedListService->findByToken((string) $args['token']);
+        if (! $list) {
+            throw new NotFoundException();
+        }
+
+        $items = array_map(function ($item): array {
+            $show = $item->getShow();
+
+            return [
+                'id' => $show->getId(),
+                'name' => $show->getName(),
+                'slug' => $this->showService->slugify($show->getName()),
+                'imageMedium' => $show->getImageMedium(),
+            ];
+        }, $this->sharedListService->getItems($list));
+
+        $user = $request->getAttribute('user');
+        $isOwner = $user !== null && $list->getUser()->getId() === $user->getId();
+        $wasUpdated = $list->getUpdatedAt()->getTimestamp() > $list->getCreatedAt()->getTimestamp();
+
+        $response = $response
+            ->withHeader('Cache-Control', 'no-store')
+            ->withHeader('Referrer-Policy', 'no-referrer')
+            ->withHeader('X-Robots-Tag', 'noindex, nofollow');
+
+        return $this->twig->render($response, 'sharedlist/public.twig', [
+            'list' => [
+                'id' => $list->getId(),
+                'title' => $list->getTitle(),
+                'description' => $list->getDescription(),
+                'token' => $list->getToken(),
+                'showCount' => count($items),
+                'dateLabel' => $wasUpdated ? 'Updated' : 'Created',
+                'date' => $wasUpdated ? $list->getUpdatedAt() : $list->getCreatedAt(),
+            ],
+            'items' => $items,
+            'isOwner' => $isOwner,
+        ]);
+    }
 
     public function index(Request $request, Response $response): Response
     {

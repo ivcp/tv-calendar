@@ -1,0 +1,73 @@
+{% extends 'layout.twig' %}
+{% set page_title = list.title ~ ' |' %}
+{% set page_meta_desc = list.description ?: 'A shared list of ' ~ list.showCount ~ ' TV shows on ' ~ app_name %}
+{% set page_canonical = app_url ~ '/l/' ~ list.token %}
+{% set page_robots = 'noindex, nofollow' %}
+
+{% block content %}
+<section class="mt-6 mb-10 mx-4 lg:mx-auto lg:max-w-3xl flex flex-col gap-8">
+  <header class="card surface bg-base-200 p-6 sm:p-8 flex flex-col gap-6">
+    <div class="space-y-3">
+      <h1 class="text-2xl sm:text-3xl font-bold tracking-tight break-words">
+        {{ list.title }}
+      </h1>
+      {% if list.description %}
+      <p class="text-base text-base-content/80 leading-relaxed whitespace-pre-line break-words">
+        {{ list.description }}
+      </p>
+      {% endif %}
+    </div>
+
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <p class="text-xs uppercase tracking-wide text-base-content/60 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <span>{{ list.showCount }} {{ list.showCount == 1 ? 'show' : 'shows' }}</span>
+        <span aria-hidden="true">·</span>
+        <span>
+          {{ list.dateLabel }}
+          <time datetime="{{ list.date|date('Y-m-d') }}">{{ list.date|date('M j, Y') }}</time>
+        </span>
+      </p>
+      {% if isOwner %}
+      <a href="/lists/{{ list.id }}/edit" class="btn btn-outline btn-sm shrink-0 self-start sm:self-auto">
+        Edit list
+      </a>
+      {% else %}
+      <a href="/register" class="btn btn-primary btn-sm shrink-0 self-start sm:self-auto">
+        Follow these shows on {{ app_name }}
+      </a>
+      {% endif %}
+    </div>
+  </header>
+
+  <section aria-label="Shows">
+    <ol class="flex flex-col gap-3">
+      {% for item in items %}
+      <li class="flex items-center gap-3 sm:gap-4 rounded-lg bg-base-200 p-3 sm:p-4 transition-colors hover:bg-base-300/60">
+        <span class="w-6 shrink-0 text-right text-sm tabular-nums text-base-content/50" aria-hidden="true">
+          {{ loop.index }}
+        </span>
+        {% if item.imageMedium %}
+        <img
+          src="{{ item.imageMedium }}"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          class="w-12 h-[4.5rem] object-cover rounded bg-base-300 shrink-0"
+        />
+        {% else %}
+        <div class="w-12 h-[4.5rem] rounded bg-base-300 flex items-center justify-center text-base-content/40 text-xs shrink-0" aria-hidden="true">
+          TV
+        </div>
+        {% endif %}
+        <a
+          href="/shows/{{ item.id }}-{{ item.slug }}"
+          class="grow min-w-0 font-bold leading-snug break-words hover:underline"
+        >
+          {{ item.name }}
+        </a>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+</section>
+{% endblock %}
