@@ -5,17 +5,21 @@ declare(strict_types=1);
 namespace Tests\Integration;
 
 use App\Config;
+use App\Controllers\SharedListController;
 use App\Entity\Show;
 use App\Entity\User;
 use App\Enum\NotificationTime;
+use App\Exception\NotFoundException;
 use App\Services\SharedListService;
 use App\Services\ShowService;
+use App\Services\UserShowsService;
 use DateTime;
 use DI\Container;
 use Doctrine\ORM\EntityManager;
 use PHPUnit\Framework\TestCase;
 use Slim\App;
 use Slim\Psr7\Factory\ServerRequestFactory;
+use Slim\Psr7\Response;
 use Slim\Views\Twig;
 
 final class SharedListPublicPageTest extends TestCase
@@ -67,9 +71,10 @@ final class SharedListPublicPageTest extends TestCase
         $this->assertStringContainsString('Dec 1, 2026', $body);
         $this->assertStringNotContainsString('Updated', $body);
         $this->assertStringContainsString('noindex, nofollow', $body);
-        $this->assertStringContainsString($this->config()->get('app_name'), $body);
-        $this->assertStringContainsString('Follow these shows on ', $body);
+        $this->assertStringContainsString('Create a free account to import this list', $body);
+        $this->assertStringNotContainsString('Follow these shows on ', $body);
         $this->assertStringNotContainsString('Edit list', $body);
+        $this->assertStringNotContainsString('Add all to my shows', $body);
         $this->assertStringNotContainsString('owner-secret@example.com', $body);
 
         $this->assertStringContainsString(
@@ -138,7 +143,109 @@ final class SharedListPublicPageTest extends TestCase
         $this->assertStringContainsString('Edit list', $body);
         $this->assertStringContainsString('/lists/' . $token . '/edit', $body);
         $this->assertStringNotContainsString('Follow these shows on ', $body);
+        $this->assertStringNotContainsString('Create a free account to import this list', $body);
+        $this->assertStringNotContainsString('Add all to my shows', $body);
         $this->assertStringNotContainsString('owner-secret@example.com', $body);
+    }
+
+    public function testLoggedInViewerSeesFollowStateAndImportControls(): void
+    {
+        [$owner, $showA, $showB, $showC] = $this->seed();
+        $list = $this->sharedListService->create(
+            $owner,
+            'Viewer list',
+            null,
+            [$showA->getId(), $showB->getId(), $showC->getId()]
+        );
+        $token = $list->getToken();
+        $viewer = $this->createUser('viewer@example.com');
+
+        $userShowsService = $this->container->get(UserShowsService::class);
+        $userShowsService->add($showA, $viewer);
+
+        $this->entityManager->clear();
+        $freshViewer = $this->entityManager->find(User::class, $viewer->getId());
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('GET', '/l/' . $token)
+            ->withAttribute('user', $freshViewer);
+        $response = $this->app->handle($request);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $body = (string) $response->getBody();
+        $this->assertStringContainsString('Add all to my shows', $body);
+        $this->assertStringContainsString('On your list', $body);
+        $this->assertSame(2, substr_count($body, 'add-shared-show'));
+        $this->assertStringNotContainsString('All shows are on your list', $body);
+        $this->assertStringNotContainsString('Create a free account to import this list', $body);
+        $this->assertStringNotContainsString('owner-secret@example.com', $body);
+
+        $userShowsService->add($this->entityManager->find(Show::class, $showB->getId()), $freshViewer);
+        $userShowsService->add($this->entityManager->find(Show::class, $showC->getId()), $freshViewer);
+        $this->entityManager->clear();
+        $freshViewer = $this->entityManager->find(User::class, $freshViewer->getId());
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('GET', '/l/' . $token)
+            ->withAttribute('user', $freshViewer);
+        $response = $this->app->handle($request);
+
+        $body = (string) $response->getBody();
+        $this->assertStringContainsString('All shows are on your list', $body);
+        $this->assertStringNotContainsString('Add all to my shows', $body);
+        $this->assertStringNotContainsString('add-shared-show', $body);
+    }
+
+    public function testImportMergesListIntoViewersFollowedShows(): void
+    {
+        [$owner, $showA, $showB, $showC] = $this->seed();
+        $list = $this->sharedListService->create(
+            $owner,
+            'Import list',
+            null,
+            [$showA->getId(), $showB->getId(), $showC->getId()]
+        );
+        $viewer = $this->createUser('viewer@example.com');
+        $userShowsService = $this->container->get(UserShowsService::class);
+        $userShowsService->add($showA, $viewer);
+
+        $controller = $this->container->get(SharedListController::class);
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/l/' . $list->getToken() . '/import')
+            ->withAttribute('user', $viewer);
+        $response = $controller->import($request, new Response(), ['token' => $list->getToken()]);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $json = json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame(2, $json['added']);
+        $this->assertSame('2 shows added to your shows', $json['msg']);
+
+        $followedIds = array_map(
+            fn ($userShow) => $userShow->getShow()->getId(),
+            $userShowsService->get($viewer)
+        );
+        sort($followedIds);
+        $expected = [$showA->getId(), $showB->getId(), $showC->getId()];
+        sort($expected);
+        $this->assertSame($expected, $followedIds);
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/l/' . $list->getToken() . '/import')
+            ->withAttribute('user', $viewer);
+        $response = $controller->import($request, new Response(), ['token' => $list->getToken()]);
+        $json = json_decode((string) $response->getBody(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame(0, $json['added']);
+        $this->assertSame('All shows are on your list', $json['msg']);
+    }
+
+    public function testImportWithUnknownTokenIsNotFound(): void
+    {
+        $viewer = $this->createUser('viewer@example.com');
+        $controller = $this->container->get(SharedListController::class);
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('POST', '/l/missing-token/import')
+            ->withAttribute('user', $viewer);
+
+        $this->expectException(NotFoundException::class);
+        $controller->import($request, new Response(), ['token' => 'missing-token']);
     }
 
     public function testUnknownTokenReturnsNotFound(): void
@@ -161,13 +268,7 @@ final class SharedListPublicPageTest extends TestCase
      */
     private function seed(): array
     {
-        $user = new User();
-        $user->setEmail('owner-secret@example.com');
-        $user->setPassword('12345678');
-        $user->setStartOfWeekSunday(false);
-        $user->setNotificationTime(NotificationTime::AIRTIME);
-        $user->setVerifiedAt(new DateTime());
-        $this->entityManager->persist($user);
+        $user = $this->createUser('owner-secret@example.com');
 
         $showA = $this->createShow('Alpha Show');
         $showB = $this->createShow('Beta Show');
@@ -175,6 +276,20 @@ final class SharedListPublicPageTest extends TestCase
         $this->entityManager->flush();
 
         return [$user, $showA, $showB, $showC];
+    }
+
+    private function createUser(string $email): User
+    {
+        $user = new User();
+        $user->setEmail($email);
+        $user->setPassword('12345678');
+        $user->setStartOfWeekSunday(false);
+        $user->setNotificationTime(NotificationTime::AIRTIME);
+        $user->setVerifiedAt(new DateTime());
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+
+        return $user;
     }
 
     private function createShow(string $name): Show

@@ -53,7 +53,20 @@ class SharedListController
 
         $user = $request->getAttribute('user');
         $isOwner = $user !== null && $list->getUser()->getId() === $user->getId();
+        $isLoggedIn = $user !== null;
         $wasUpdated = $list->getUpdatedAt()->getTimestamp() > $list->getCreatedAt()->getTimestamp();
+
+        $followedShowIds = [];
+        if ($isLoggedIn && ! $isOwner) {
+            $followedShowIds = array_map(
+                fn ($userShow) => $userShow->getShow()->getId(),
+                $this->userShowsService->get($user)
+            );
+        }
+        $itemShowIds = array_column($items, 'id');
+        $allFollowed = $isLoggedIn && ! $isOwner
+            && count($itemShowIds) > 0
+            && array_diff($itemShowIds, $followedShowIds) === [];
 
         $response = $response
             ->withHeader('Cache-Control', 'no-store')
@@ -71,6 +84,44 @@ class SharedListController
             ],
             'items' => $items,
             'isOwner' => $isOwner,
+            'isLoggedIn' => $isLoggedIn,
+            'followedShowIds' => $followedShowIds,
+            'allFollowed' => $allFollowed,
+        ]);
+    }
+
+    public function import(Request $request, Response $response, array $args): Response
+    {
+        $list = $this->sharedListService->findByToken((string) $args['token']);
+        if (! $list) {
+            throw new NotFoundException();
+        }
+
+        $user = $request->getAttribute('user');
+        $showIds = array_map(
+            fn ($item) => $item->getShow()->getId(),
+            $this->sharedListService->getItems($list)
+        );
+        $followedIds = array_map(
+            fn ($userShow) => $userShow->getShow()->getId(),
+            $this->userShowsService->get($user)
+        );
+        $toAdd = array_values(array_diff($showIds, $followedIds));
+        $this->userShowsService->addMultipleShows($toAdd, $user);
+
+        $added = count($toAdd);
+        if ($added === 0) {
+            $message = 'All shows are on your list';
+        } elseif ($added === 1) {
+            $message = '1 show added to your shows';
+        } else {
+            $message = $added . ' shows added to your shows';
+        }
+
+        return $this->responseFormatter->asJSON($response, 200, [
+            'msg' => $message,
+            'added' => $added,
+            'showIds' => $showIds,
         ]);
     }
 

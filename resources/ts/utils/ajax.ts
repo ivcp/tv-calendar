@@ -218,6 +218,14 @@ async function removeSharedListShow(
   }
 }
 
+async function importSharedList(listToken: string): Promise<Result> {
+  try {
+    return await getResult(`/l/${listToken}/import`, 'POST', {});
+  } catch (error) {
+    return { error: true, messages: ['something went wrong'] };
+  }
+}
+
 async function getStarring(url: string): Promise<Result> {
   try {
     const response = await fetch(url);
@@ -320,4 +328,5 @@ export {
   reorderSharedList,
   addSharedListShow,
   removeSharedListShow,
+  importSharedList,
 };

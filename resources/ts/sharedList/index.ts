@@ -1,11 +1,17 @@
 import {
   addSharedListShow,
+  addShow,
   deleteSharedList,
   get,
+  importSharedList,
   removeSharedListShow,
   reorderSharedList,
 } from '../utils/ajax';
 import { confirmDialog } from '../utils/confirmDialog';
+import {
+  getLocalShowlist,
+  setLocalShowList,
+} from '../utils/localStorageHelpers';
 import { notification } from '../utils/notification';
 
 const debounce = <T extends unknown[]>(
@@ -37,6 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
   setupShowPicker(setupReorder());
   setupSelectAll();
   setupCreateForm();
+  setupViewerActions();
 });
 
 const setupCopyButtons = () => {
@@ -144,6 +151,98 @@ const createSearchMessage = (message: string): HTMLLIElement => {
   item.className = 'rounded-lg p-2 text-sm text-base-content/70';
   item.textContent = message;
   return item;
+};
+
+const setupViewerActions = () => {
+  const buttons =
+    document.querySelectorAll<HTMLButtonElement>('.add-shared-show');
+  const importButton = document.getElementById('import-shared-list');
+  if (
+    buttons.length === 0 &&
+    !(importButton instanceof HTMLButtonElement)
+  ) {
+    return;
+  }
+
+  const user = document.body.dataset.authenticated === 'true';
+
+  const markAdded = (button: HTMLButtonElement) => {
+    button.disabled = true;
+    button.textContent = user ? 'On your list' : 'Added';
+    button.classList.remove('btn-primary');
+    button.classList.add('btn-outline');
+  };
+
+  if (!user) {
+    const localShowlist = getLocalShowlist();
+    buttons.forEach(button => {
+      const showId = button.dataset.showId;
+      if (showId && localShowlist.includes(showId)) {
+        markAdded(button);
+      }
+    });
+  }
+
+  buttons.forEach(button => {
+    button.addEventListener('click', async () => {
+      if (button.disabled) {
+        return;
+      }
+      const showId = button.dataset.showId;
+      if (!showId) {
+        return;
+      }
+      const name = button.dataset.showName?.trim() || 'show';
+      button.disabled = true;
+
+      if (user) {
+        const result = await addShow(showId);
+        if (result.error) {
+          button.disabled = false;
+          notification(result.messages, 'alert-error');
+          return;
+        }
+        notification(result.messages, 'alert-success');
+        markAdded(button);
+        return;
+      }
+
+      const localShowlist = getLocalShowlist();
+      if (localShowlist.length >= 10) {
+        button.disabled = false;
+        notification(
+          ['Maximum of 10 shows reached. Create an account to add more'],
+          'alert-error',
+        );
+        return;
+      }
+      setLocalShowList([showId, ...localShowlist]);
+      markAdded(button);
+      notification([`${name} added`], 'alert-success');
+    });
+  });
+
+  if (importButton instanceof HTMLButtonElement) {
+    importButton.addEventListener('click', async () => {
+      const token = importButton.dataset.listToken;
+      if (!token || importButton.disabled) {
+        return;
+      }
+      importButton.disabled = true;
+      const result = await importSharedList(token);
+      if (result.error) {
+        importButton.disabled = false;
+        notification(result.messages, 'alert-error');
+        return;
+      }
+      notification(result.messages, 'alert-success');
+      buttons.forEach(markAdded);
+      importButton.textContent = 'All shows are on your list';
+      importButton.classList.remove('btn-primary');
+      importButton.classList.add('btn-outline');
+      importButton.disabled = true;
+    });
+  }
 };
 
 type PickerShow = {

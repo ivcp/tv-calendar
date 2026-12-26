@@ -33,6 +33,8 @@ return function (App $app) {
     $app->get('/sitemap.xml', [SitemapController::class, 'generate']);
 
     $app->get('/l/{token:[A-Za-z0-9_-]+}', [SharedListController::class, 'show']);
+    $app->post('/l/{token:[A-Za-z0-9_-]+}/import', [SharedListController::class, 'import'])
+        ->add(AuthMiddleware::class);
 
     $app->get('/showlist', [ShowController::class, 'index']);
     $app->group('/showlist', function (RouteCollectorProxy $showlist) {

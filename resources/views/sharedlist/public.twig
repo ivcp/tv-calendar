@@ -4,6 +4,11 @@
 {% set page_canonical = app_url ~ '/l/' ~ list.token %}
 {% set page_robots = 'noindex, nofollow' %}
 
+{% block javascripts %}
+{{ parent() }}
+{{ encore_entry_script_tags('sharedList') }}
+{% endblock %}
+
 {% block content %}
 <section class="mt-6 mb-10 mx-4 lg:mx-auto lg:max-w-3xl flex flex-col gap-8">
   <header class="card surface bg-base-200 p-6 sm:p-8 flex flex-col gap-6">
@@ -31,9 +36,28 @@
       <a href="/lists/{{ list.token }}/edit" class="btn btn-outline btn-sm shrink-0 self-start sm:self-auto">
         Edit list
       </a>
+      {% elseif isLoggedIn %}
+        {% if allFollowed %}
+        <button
+          type="button"
+          class="btn btn-outline btn-sm shrink-0 self-start sm:self-auto"
+          disabled
+        >
+          All shows are on your list
+        </button>
+        {% else %}
+        <button
+          type="button"
+          id="import-shared-list"
+          class="btn btn-primary btn-sm shrink-0 self-start sm:self-auto"
+          data-list-token="{{ list.token }}"
+        >
+          Add all to my shows
+        </button>
+        {% endif %}
       {% else %}
       <a href="/register" class="btn btn-primary btn-sm shrink-0 self-start sm:self-auto">
-        Follow these shows on {{ app_name }}
+        Create a free account to import this list
       </a>
       {% endif %}
     </div>
@@ -65,6 +89,24 @@
         >
           {{ item.name }}
         </a>
+        {% if not isOwner %}
+        <div class="shrink-0">
+          {% if isLoggedIn and item.id in followedShowIds %}
+          <button type="button" class="btn btn-outline btn-xs sm:btn-sm" disabled>
+            On your list
+          </button>
+          {% else %}
+          <button
+            type="button"
+            class="btn btn-primary btn-xs sm:btn-sm add-shared-show"
+            data-show-id="{{ item.id }}"
+            data-show-name="{{ item.name }}"
+          >
+            Add
+          </button>
+          {% endif %}
+        </div>
+        {% endif %}
       </li>
       {% endfor %}
     </ol>
