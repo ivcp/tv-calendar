@@ -66,23 +66,40 @@
   {% endif %}
 
   <div class="card surface bg-base-200 p-5 flex flex-col gap-3">
-    <p class="font-bold text-sm">Share link</p>
+    <p class="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-base-content/60">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke-width="1.5"
+        stroke="currentColor"
+        class="size-3 shrink-0"
+        aria-hidden="true"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244"
+        />
+      </svg>
+      Share link
+    </p>
     <p class="text-xs text-base-content/70 leading-relaxed">
       Anyone with this link can view the list. They don't need an account.
       Changes you make below are visible immediately.
     </p>
-    <div class="flex flex-col gap-3 lg:flex-row lg:items-center">
+    <div class="join join-vertical lg:join-horizontal w-full">
       <input
         type="text"
         readonly
-        class="input input-bordered input-sm w-full font-mono text-xs"
+        class="input input-bordered input-sm join-item w-full min-w-0 font-mono text-xs"
         value="{{ app_url }}/l/{{ list.token }}"
         aria-label="Share link"
         data-share-link="{{ list.token }}"
       />
       <button
         type="button"
-        class="btn btn-sm btn-outline shrink-0"
+        class="btn btn-sm btn-outline join-item w-full lg:w-auto shrink-0"
         data-copy-url="{{ app_url }}/l/{{ list.token }}"
       >
         <span class="inline-flex items-center gap-1.5 leading-none">
