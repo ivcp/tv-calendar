@@ -48,7 +48,7 @@
           maxlength="80"
           required
           value="{{ formOld.title|default('') }}"
-          placeholder="e.g. My December list"
+          placeholder="e.g. My Cool List"
         />
         {% if errors.title is defined %}
         <p class="text-sm text-error">{{ errors.title|first }}</p>
@@ -57,14 +57,13 @@
 
       <div class="flex flex-col gap-2">
         <label for="list-description" class="font-bold"
-          >Description <span class="font-normal text-base-content/60">(optional)</span></label
+          >Description <span class="font-normal text-base-content/60">(optional, max 500 characters)</span></label
         >
         <textarea
           id="list-description"
           name="description"
           rows="3"
           class="textarea textarea-bordered {{ errors.description is defined ? 'textarea-error' }}"
-          maxlength="500"
           placeholder="Add a note to explain this list"
         >{{ formOld.description|default('') }}</textarea>
         {% if errors.description is defined %}
@@ -140,7 +139,7 @@
               d="M4.5 12.75l6 6 9-13.5"
             />
           </svg>
-          Create list
+          <span class="mt-0.5">Create list</span>
         </span>
       </button>
       <a href="/lists" class="btn btn-ghost">Cancel</a>

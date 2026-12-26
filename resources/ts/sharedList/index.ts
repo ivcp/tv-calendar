@@ -44,7 +44,31 @@ document.addEventListener('DOMContentLoaded', () => {
   setupSelectAll();
   setupCreateForm();
   setupViewerActions();
+  setupDescriptionLimit();
 });
+
+const DESCRIPTION_MAX_LENGTH = 500;
+
+const setupDescriptionLimit = () => {
+  const textareas = document.querySelectorAll<HTMLTextAreaElement>(
+    'textarea[name="description"]',
+  );
+  textareas.forEach(textarea => {
+    const validate = () => {
+      const length = Array.from(textarea.value).length;
+      const tooLong = length > DESCRIPTION_MAX_LENGTH;
+      textarea.setCustomValidity(
+        tooLong
+          ? `Description must be ${DESCRIPTION_MAX_LENGTH} characters or less.`
+          : '',
+      );
+      textarea.classList.toggle('textarea-error', tooLong);
+    };
+
+    textarea.addEventListener('input', validate);
+    validate();
+  });
+};
 
 const setupCopyButtons = () => {
   const buttons = document.querySelectorAll<HTMLButtonElement>('[data-copy-url]');
