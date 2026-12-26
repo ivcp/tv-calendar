@@ -146,7 +146,13 @@ const createSearchMessage = (message: string): HTMLLIElement => {
   return item;
 };
 
-const createPickRow = (show: { id: number; name: string }): HTMLLabelElement => {
+type PickerShow = {
+  id: number;
+  name: string;
+  imageMedium?: string | null;
+};
+
+const createPickRow = (show: PickerShow): HTMLLabelElement => {
   const label = document.createElement('label');
   label.className =
     'show-pick-row flex items-center gap-3 rounded-lg bg-base-100 p-3 cursor-pointer';
@@ -160,14 +166,24 @@ const createPickRow = (show: { id: number; name: string }): HTMLLabelElement => 
   checkbox.checked = true;
   checkbox.className = 'checkbox checkbox-primary show-pick-checkbox';
 
-  const placeholder = document.createElement('div');
-  placeholder.className =
-    'w-10 h-14 rounded bg-base-300 flex items-center justify-center text-base-content/40 text-xs';
-  placeholder.textContent = 'TV';
-
   const name = document.createElement('span');
   name.className = 'grow min-w-0 truncate font-medium';
   name.textContent = show.name;
+
+  if (show.imageMedium) {
+    const image = document.createElement('img');
+    image.src = show.imageMedium;
+    image.alt = '';
+    image.loading = 'lazy';
+    image.className = 'w-10 h-14 object-cover rounded bg-base-200 shrink-0';
+    label.append(checkbox, image, name);
+    return label;
+  }
+
+  const placeholder = document.createElement('div');
+  placeholder.className =
+    'w-10 h-14 rounded bg-base-300 flex items-center justify-center text-base-content/40 text-xs shrink-0';
+  placeholder.textContent = 'TV';
 
   label.append(checkbox, placeholder, name);
   return label;
@@ -196,7 +212,7 @@ const setupShowPicker = (reorder: ReorderHandle | null) => {
     results.classList.remove('flex');
   };
 
-  const chooseShow = async (show: { id: number; name: string }, button: HTMLButtonElement) => {
+  const chooseShow = async (show: PickerShow, button: HTMLButtonElement) => {
     hideResults();
     searchInput.value = '';
 
@@ -240,7 +256,7 @@ const setupShowPicker = (reorder: ReorderHandle | null) => {
     }
   };
 
-  const createResult = (show: { id: number; name: string }): HTMLLIElement => {
+  const createResult = (show: PickerShow): HTMLLIElement => {
     const item = document.createElement('li');
     const button = document.createElement('button');
     button.type = 'button';
