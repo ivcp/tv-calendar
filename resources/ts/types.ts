@@ -6,6 +6,7 @@ export interface Result {
     pagination: Pagination;
     episodes: Episode[];
     shows: Show[];
+    show?: Show;
   };
 }
 

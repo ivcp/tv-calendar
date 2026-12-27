@@ -288,7 +288,7 @@ class ShowService
             }
 
             $qb
-                ->select('c.id, c.name')
+                ->select('c.id, c.name, c.imageMedium')
                 ->where('lower(c.name) LIKE :query')
                 ->setParameter('query', $queryParameter);
         }

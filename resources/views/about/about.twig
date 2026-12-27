@@ -1,7 +1,7 @@
 {% extends 'layout.twig' %}
 {% set page_title = 'About |' %}
 
-{% set page_meta_desc = 'Learn how TvShowCalendar makes it easy to track the shows you love. Create a free watchlist, view upcoming episodes, and set up release notifications.' %}
+{% set page_meta_desc = 'Learn how ' ~ app_name ~ ' makes it easy to track the shows you love. Create a free watchlist, share lists of shows, view upcoming episodes, and set up release notifications.' %}
 {% set page_canonical = app_url ~ current_url() %}
 
 {% block content %}
@@ -9,7 +9,7 @@
 <section
   class="mt-16 mb-16 flex flex-col gap-8 lg:gap-10 mx-4 lg:items-center lg:mx-0"
 >
-  <div class="flex flex-col items-center gap-2 text-center">
+  <div class="flex flex-col items-center gap-6 text-center">
     <h1 class="font-semibold tracking-tight text-xl">About {{ app_name }}</h1>
     <p class="text-base-content/70 max-w-3xl">
       Track your favorite shows, see what's airing next, and get notified
@@ -182,6 +182,45 @@
           <p class="text-base-content/70">
             No limit, your list kept on our servers, and the same list on every
             device.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card surface bg-base-200 p-6 gap-2">
+      <svg
+        xmlns="http://www.w3.org/2000/svg"
+        fill="none"
+        viewBox="0 0 24 24"
+        stroke-width="1.5"
+        stroke="currentColor"
+        class="size-6"
+        aria-hidden="true"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M7.217 10.907a2.25 2.25 0 1 0 0 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186 9.566-5.314m-9.566 7.5 9.566 5.314m0 0a2.25 2.25 0 1 0 3.935 2.186 2.25 2.25 0 0 0-3.935-2.186Zm0-12.814a2.25 2.25 0 1 0 3.933-2.185 2.25 2.25 0 0 0-3.933 2.185Z"
+        />
+      </svg>
+      <h2 class="font-bold text-xl">Shared Lists</h2>
+      <p class="text-base-content/70">
+        Create a hand-picked selection of shows and share it with a link. 
+        Shared lists are separate from your watchlist, so you choose
+        exactly what goes on them, in your own order. Edits appear on the link immediately.
+      </p>
+      <div class="grid gap-4 lg:grid-cols-2 mt-2">
+        <div class="card surface bg-base-100 p-6 text-sm space-y-2">
+          <h3 class="font-bold">Verified accounts</h3>
+          <p class="text-base-content/70">
+            Create up to 5 lists with a free account and a verified email.
+          </p>
+        </div>
+        <div class="card surface bg-base-100 p-6 text-sm space-y-2">
+          <h3 class="font-bold">Easy to view and import</h3>
+          <p class="text-base-content/70">
+            Anyone with the link can view the list. Signed-in viewers can import all its 
+            shows to their watchlist. 
           </p>
         </div>
       </div>

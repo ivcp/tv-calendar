@@ -1,0 +1,33 @@
+<label
+  class="show-pick-row flex items-center gap-3 rounded-lg bg-base-100 p-3 cursor-pointer"
+  data-show-id="{{ show.id }}"
+  data-show-name="{{ show.name }}"
+>
+  <input
+    type="checkbox"
+    name="shows[]"
+    value="{{ show.id }}"
+    class="checkbox checkbox-primary show-pick-checkbox"
+    {%
+    if
+    show.checked
+    %}
+    checked
+    {%
+    endif
+    %}
+  />
+  {% if show.imageMedium %}
+  <img
+    src="{{ show.imageMedium }}"
+    alt=""
+    loading="lazy"
+    class="w-10 h-14 object-cover rounded bg-base-200"
+  />
+  {% else %}
+  <div class="w-10 h-14 rounded bg-base-300 flex items-center justify-center text-base-content/40 text-xs">
+    TV
+  </div>
+  {% endif %}
+  <span class="grow min-w-0 truncate font-medium">{{ show.name }}</span>
+</label>

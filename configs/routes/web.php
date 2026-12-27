@@ -7,12 +7,14 @@ use App\Controllers\AuthController;
 use App\Controllers\CalendarController;
 use App\Controllers\PasswordResetController;
 use App\Controllers\ProfileController;
+use App\Controllers\SharedListController;
 use App\Controllers\ShowController;
 use App\Controllers\SitemapController;
 use App\Mail\VerificationLinkService;
 use App\Middleware\AuthMiddleware;
 use App\Middleware\GuestMiddleware;
 use App\Middleware\ValidateSignatureMiddleware;
+use App\Middleware\VerifiedMiddleware;
 use Slim\App;
 use Slim\Routing\RouteCollectorProxy;
 
@@ -30,12 +32,28 @@ return function (App $app) {
     $app->get('/search', [ShowController::class, 'search']);
     $app->get('/sitemap.xml', [SitemapController::class, 'generate']);
 
+    $app->get('/l/{token:[A-Za-z0-9_-]+}', [SharedListController::class, 'show']);
+    $app->post('/l/{token:[A-Za-z0-9_-]+}/import', [SharedListController::class, 'import'])
+        ->add(AuthMiddleware::class);
+
     $app->get('/showlist', [ShowController::class, 'index']);
     $app->group('/showlist', function (RouteCollectorProxy $showlist) {
         $showlist->post('', [ShowController::class, 'store']);
         $showlist->patch('/{showId}', [ShowController::class, 'update']);
         $showlist->delete('/{showId}', [ShowController::class, 'delete']);
     })->add(AuthMiddleware::class);
+
+    $app->group('/lists', function (RouteCollectorProxy $lists) {
+        $lists->get('', [SharedListController::class, 'index']);
+        $lists->get('/create', [SharedListController::class, 'createView']);
+        $lists->post('', [SharedListController::class, 'store']);
+        $lists->get('/{token:[A-Za-z0-9_-]+}/edit', [SharedListController::class, 'editView']);
+        $lists->patch('/{token:[A-Za-z0-9_-]+}', [SharedListController::class, 'update']);
+        $lists->patch('/{token:[A-Za-z0-9_-]+}/order', [SharedListController::class, 'reorder']);
+        $lists->post('/{token:[A-Za-z0-9_-]+}/shows', [SharedListController::class, 'addShow']);
+        $lists->delete('/{token:[A-Za-z0-9_-]+}/shows/{showId:[0-9]+}', [SharedListController::class, 'removeShow']);
+        $lists->delete('/{token:[A-Za-z0-9_-]+}', [SharedListController::class, 'delete']);
+    })->add(VerifiedMiddleware::class)->add(AuthMiddleware::class);
 
     $app->group('', function (RouteCollectorProxy $guest) {
         $guest->get('/login', [AuthController::class, 'loginView']);
