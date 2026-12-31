@@ -18,6 +18,9 @@
     </p>
   </div>
 
+  {% set overLimit = maxLists is not null and lists|length > maxLists %}
+  {% set listsToDelete = maxLists is not null and lists|length >= maxLists ? lists|length - maxLists + 1 : 0 %}
+  {% set deleteWord = listsToDelete == 1 ? 'list' : 'lists' %}
   <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
     <span class="inline-flex items-center gap-1.5 text-sm text-base-content/70">
       <svg
@@ -35,10 +38,16 @@
           d="M8.25 6.75h7.5m-7.5 4.5h7.5m-7.5 4.5h7.5M3.75 6.75h.008v.008H3.75V6.75Zm0 4.5h.008v.008H3.75V11.25Zm0 4.5h.008v.008H3.75v-.008Z"
         />
       </svg>
+      {% if maxLists is null %}
+      {{ lists|length }} {{ lists|length == 1 ? 'list' : 'lists' }} used
+      {% elseif overLimit %}
+      {{ lists|length }} lists used &middot; over Free limit of {{ maxLists }}
+      {% else %}
       {{ lists|length }} of {{ maxLists }} lists used
+      {% endif %}
     </span>
     <div class="flex items-center gap-3 shrink-0">
-      {% if lists|length < maxLists %}
+      {% if maxLists is null or lists|length < maxLists %}
       <a href="/lists/create" class="btn btn-primary btn-sm">
         <span class="inline-flex items-center gap-1.5 leading-none">
           <svg
@@ -58,7 +67,7 @@
       {% else %}
       <span
         class="btn btn-primary btn-sm btn-disabled"
-        title="You can have up to {{ maxLists }} lists"
+        title="Free accounts can have up to {{ maxLists }} lists. Delete {{ listsToDelete }} {{ deleteWord }} to create a new one."
       >
         <span class="inline-flex items-center gap-1.5 leading-none">
           <svg
@@ -78,6 +87,16 @@
       {% endif %}
     </div>
   </div>
+
+  {% if overLimit %}
+  <div role="status" class="alert alert-warning text-sm">
+    <span>
+      You have {{ lists|length }} lists, over the Free limit of {{ maxLists }}.
+      Your existing lists stay available and editable; delete {{ listsToDelete }} {{ deleteWord }}
+      before creating a new one.
+    </span>
+  </div>
+  {% endif %}
 
   {% if errors is defined and errors is not empty %}
   <div role="alert" class="alert alert-error">

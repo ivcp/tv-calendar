@@ -8,6 +8,7 @@ use App\Entity\SharedList;
 use App\Entity\SharedListItem;
 use App\Entity\Show;
 use App\Entity\User;
+use App\Enum\Limit;
 use App\Exception\NotFoundException;
 use App\Exception\UnverifiedUserException;
 use App\Exception\ValidationException;
@@ -17,7 +18,6 @@ use RuntimeException;
 
 class SharedListService
 {
-    public const MAX_LISTS_PER_USER = 5;
     public const MAX_TITLE_LENGTH = 80;
     public const MAX_DESCRIPTION_LENGTH = 500;
 
@@ -26,6 +26,7 @@ class SharedListService
 
     public function __construct(
         private readonly EntityManager $entityManager,
+        private readonly EntitlementService $entitlementService,
     ) {}
 
     /**
@@ -35,9 +36,17 @@ class SharedListService
     {
         $this->assertVerified($user);
 
-        if ($this->countForUser($user) >= self::MAX_LISTS_PER_USER) {
+        $maxLists = $this->entitlementService->limit($user, Limit::SharedLists);
+        $listCount = $maxLists !== null ? $this->countForUser($user) : 0;
+        if ($maxLists !== null && $listCount >= $maxLists) {
+            $listsToDelete = $listCount - $maxLists + 1;
+
             throw new ValidationException([
-                'lists' => ['You can create up to ' . self::MAX_LISTS_PER_USER . ' shared lists.'],
+                'lists' => [
+                    'Free accounts can have up to ' . $maxLists . ' shared lists. '
+                    . 'You have ' . $listCount . ', so delete ' . $listsToDelete . ' '
+                    . ($listsToDelete === 1 ? 'list' : 'lists') . ' before creating a new one.',
+                ],
             ]);
         }
 

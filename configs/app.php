@@ -116,6 +116,15 @@ return [
     ],
     'webhook_url' => $_ENV['WEBHOOK_URL'] ?? '',
     'url_secret_key' => $_ENV['URL_SECRET_KEY'],
+    'pro' => [
+        // Self-hosted/dev switch
+        'unlock_all' => (bool) ($_ENV['PRO_UNLOCK_ALL'] ?? false),
+        // Temporary manual grant for hosted beta testers, before billing exists.
+        'emails' => array_values(array_filter(array_map(
+            static fn(string $email): string => strtolower(trim($email)),
+            explode(',', (string) ($_ENV['PRO_EMAILS'] ?? ''))
+        ), static fn(string $email): bool => $email !== '')),
+    ],
     // Application-level rate limits, enforced by App\Middleware\RateLimitMiddleware.
     // Keys are "<METHOD> <path>", each entry is a list of checks with:
     //   by: ip|email|user, limit: max requests, window: seconds, field: form error key.

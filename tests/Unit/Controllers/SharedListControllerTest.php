@@ -11,6 +11,7 @@ use App\Entity\SharedList;
 use App\Entity\User;
 use App\RequestValidators\RequestValidatorFactory;
 use App\ResponseFormatter;
+use App\Services\EntitlementService;
 use App\Services\RequestService;
 use App\Services\SharedListService;
 use App\Services\ShowService;
@@ -183,7 +184,8 @@ final class SharedListControllerTest extends TestCase
             $this->createMock(UserShowsService::class),
             $this->createMock(ShowService::class),
             new RequestService(new InMemorySession()),
-            new ResponseFormatter(new Config(['json_tags' => JSON_UNESCAPED_SLASHES]))
+            new ResponseFormatter(new Config(['json_tags' => JSON_UNESCAPED_SLASHES])),
+            $this->createMock(EntitlementService::class)
         );
     }
 

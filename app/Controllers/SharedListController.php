@@ -7,12 +7,14 @@ namespace App\Controllers;
 use App\Contracts\RequestValidatorFactoryInterface;
 use App\Entity\SharedList;
 use App\Entity\Show;
+use App\Enum\Limit;
 use App\Exception\NotFoundException;
 use App\RequestValidators\CreateSharedListRequestValidator;
 use App\RequestValidators\ReorderSharedListRequestValidator;
 use App\RequestValidators\ShowRequestValidator;
 use App\RequestValidators\UpdateSharedListRequestValidator;
 use App\ResponseFormatter;
+use App\Services\EntitlementService;
 use App\Services\RequestService;
 use App\Services\SharedListService;
 use App\Services\ShowService;
@@ -31,6 +33,7 @@ class SharedListController
         private readonly ShowService $showService,
         private readonly RequestService $requestService,
         private readonly ResponseFormatter $responseFormatter,
+        private readonly EntitlementService $entitlementService,
     ) {}
 
     public function show(Request $request, Response $response, array $args): Response
@@ -143,7 +146,7 @@ class SharedListController
 
         return $this->twig->render($response, 'sharedlist/index.twig', [
             'lists' => $lists,
-            'maxLists' => SharedListService::MAX_LISTS_PER_USER,
+            'maxLists' => $this->entitlementService->limit($user, Limit::SharedLists),
         ]);
     }
 
@@ -187,7 +190,7 @@ class SharedListController
             'followedShows' => $followedRows,
             'extraShows' => $extraRows,
             'formOld' => $old ?? [],
-            'maxLists' => SharedListService::MAX_LISTS_PER_USER,
+            'maxLists' => $this->entitlementService->limit($user, Limit::SharedLists),
         ]);
     }
 

@@ -116,6 +116,46 @@ final class SharedListServiceTest extends TestCase
         $this->assertSame(5, $this->service->countForUser($user));
     }
 
+    public function testCreateIsUnlimitedForProUsers(): void
+    {
+        $user = $this->createUser('pro@example.com');
+        $show = $this->createShow('Show A');
+
+        for ($i = 1; $i <= 6; $i++) {
+            $this->service->create($user, 'List ' . $i, null, [$show->getId()]);
+        }
+
+        $this->assertSame(6, $this->service->countForUser($user));
+    }
+
+    public function testFormerProOverTheLimitIsToldHowManyListsToDelete(): void
+    {
+        $user = $this->createUser('pro@example.com');
+        $show = $this->createShow('Show A');
+
+        for ($i = 1; $i <= 6; $i++) {
+            $this->service->create($user, 'List ' . $i, null, [$show->getId()]);
+        }
+
+        $user->setEmail('former-pro@example.com');
+        $this->entityManager->flush();
+
+        try {
+            $this->service->create($user, 'List 7', null, [$show->getId()]);
+            $this->fail('Expected ValidationException for the list limit');
+        } catch (ValidationException $e) {
+            $this->assertSame(
+                [
+                    'Free accounts can have up to 5 shared lists. '
+                    . 'You have 6, so delete 2 lists before creating a new one.',
+                ],
+                $e->errors['lists']
+            );
+        }
+
+        $this->assertSame(6, $this->service->countForUser($user));
+    }
+
     public function testCreateAndMutationsRequireAVerifiedUser(): void
     {
         $unverified = $this->createUser('unverified@example.com', false);
