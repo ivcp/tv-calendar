@@ -8,6 +8,7 @@ use App\Contracts\RequestValidatorFactoryInterface;
 use App\Enum\ScheduleType;
 use App\RequestValidators\ScheduleRequestValidator;
 use App\ResponseFormatter;
+use App\Services\CalendarPreferencesService;
 use App\Services\CalendarService;
 use App\Services\RequestService;
 use DateTimeImmutable;
@@ -23,13 +24,15 @@ class CalendarController
         private readonly RequestService $requestService,
         private readonly ResponseFormatter $responseFormatter,
         private readonly RequestValidatorFactoryInterface $requestValidatorFactory,
+        private readonly CalendarPreferencesService $calendarPreferencesService,
     ) {}
 
     public function index(Request $request, Response $response): Response
     {
         return $this->twig->render(
             $response,
-            'calendar/index.twig'
+            'calendar/index.twig',
+            $this->calendarPreferencesData($request)
         );
     }
 
@@ -56,11 +59,32 @@ class CalendarController
         return $this->twig->render(
             $response,
             'calendar/index.twig',
-            [
-                'month' => $month,
-                'page_robots' => $this->isIndexableMonth($month) ? null : 'noindex, follow',
-            ]
+            array_merge(
+                [
+                    'month' => $month,
+                    'page_robots' => $this->isIndexableMonth($month) ? null : 'noindex, follow',
+                ],
+                $this->calendarPreferencesData($request)
+            )
         );
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function calendarPreferencesData(Request $request): array
+    {
+        $user = $request->getAttribute('user');
+        $canCustomize = $this->calendarPreferencesService->canCustomize($user);
+
+        return [
+            'canCustomizeCalendar' => $canCustomize,
+            'popularWeightLevel' => $this->calendarPreferencesService->popularLevelFor($user)->value,
+            'premieresWeightLevel' => $this->calendarPreferencesService->premieresLevelFor($user)->value,
+            'hasSavedCalendarPreferences' => ! $canCustomize
+                && $user !== null
+                && ($user->getPopularWeightLevel() !== null || $user->getPremieresWeightLevel() !== null),
+        ];
     }
 
     /**

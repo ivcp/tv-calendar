@@ -7,6 +7,7 @@ namespace App\Entity;
 use App\Contracts\UserInterface;
 use App\Entity\Traits\HasTimestamps;
 use App\Enum\NotificationTime;
+use App\Enum\WeightLevel;
 use DateTime;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
@@ -58,6 +59,22 @@ class User implements UserInterface
         options: ['default' => NotificationTime::AIRTIME]
     )]
     private NotificationTime $notificationTime;
+
+    #[Column(
+        name: 'popular_weight_level',
+        length: 10,
+        nullable: true,
+        enumType: WeightLevel::class
+    )]
+    private ?WeightLevel $popularWeightLevel = null;
+
+    #[Column(
+        name: 'premieres_weight_level',
+        length: 10,
+        nullable: true,
+        enumType: WeightLevel::class
+    )]
+    private ?WeightLevel $premieresWeightLevel = null;
 
 
     #[OneToMany(targetEntity: UserShows::class, mappedBy: 'user', cascade: ['persist'])]
@@ -248,6 +265,30 @@ class User implements UserInterface
     public function setNotificationTime(NotificationTime $notificationTime): self
     {
         $this->notificationTime = $notificationTime;
+
+        return $this;
+    }
+
+    public function getPopularWeightLevel(): ?WeightLevel
+    {
+        return $this->popularWeightLevel;
+    }
+
+    public function setPopularWeightLevel(?WeightLevel $popularWeightLevel): self
+    {
+        $this->popularWeightLevel = $popularWeightLevel;
+
+        return $this;
+    }
+
+    public function getPremieresWeightLevel(): ?WeightLevel
+    {
+        return $this->premieresWeightLevel;
+    }
+
+    public function setPremieresWeightLevel(?WeightLevel $premieresWeightLevel): self
+    {
+        $this->premieresWeightLevel = $premieresWeightLevel;
 
         return $this;
     }

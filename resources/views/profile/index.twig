@@ -69,9 +69,9 @@
   </section>
   {% endif %}
 
-  <section class="card surface bg-base-200 p-6 space-y-4 hidden lg:block">
+  <section class="card surface bg-base-200 p-6 space-y-4">
     <h2 class="text-lg font-bold">Calendar</h2>
-    <div class="flex items-center justify-between gap-4">
+    <div class="hidden lg:flex items-center justify-between gap-4">
       <label for="weekstart" class="cursor-pointer">
         Start week with Sunday
       </label>
@@ -81,6 +81,90 @@
         class="toggle"
         {% if startOfWeekSunday %}checked{% endif %}
       />
+    </div>
+
+    <div class="border-t border-base-300 pt-4 space-y-4">
+      <div class="flex items-center gap-2">
+        <h3 class="font-semibold">Calendar weights</h3>
+        <span class="mb-0.5 badge badge-primary badge-sm">Pro</span>
+      </div>
+      <p class="text-sm text-base-content/70">
+        Choose how many shows appear in the Popular and Premieres tabs.
+      </p>
+      {% if not canCustomizeCalendar %}
+      <p class="text-sm text-base-content/70">
+        Calendar weights are a Pro feature. Free accounts use the default
+        settings.
+      </p>
+      {% if hasSavedCalendarPreferences %}
+      <p class="text-sm text-base-content/70">
+        Your previous Pro preferences are saved and will apply again if you
+        upgrade.
+      </p>
+      {% endif %}
+      {% endif %}
+      <div class="flex items-center justify-between gap-4">
+        <label for="popular-weight-level" class="cursor-pointer">
+          Popular shows
+        </label>
+        <select
+          class="select select-bordered select-sm"
+          id="popular-weight-level"
+          {% if not canCustomizeCalendar %}disabled{% endif %}
+        >
+          <option
+            value="fewer"
+            {% if popularWeightLevel == 'fewer' %}selected{% endif %}
+          >
+            Fewer shows
+          </option>
+          <option
+            value="default"
+            {% if popularWeightLevel == 'default' %}selected{% endif %}
+          >
+            Default
+          </option>
+          <option
+            value="more"
+            {% if popularWeightLevel == 'more' %}selected{% endif %}
+          >
+            More shows
+          </option>
+        </select>
+      </div>
+      <div class="flex items-center justify-between gap-4">
+        <label for="premieres-weight-level" class="cursor-pointer">
+          Premieres
+        </label>
+        <select
+          class="select select-bordered select-sm"
+          id="premieres-weight-level"
+          {% if not canCustomizeCalendar %}disabled{% endif %}
+        >
+          <option
+            value="fewer"
+            {% if premieresWeightLevel == 'fewer' %}selected{% endif %}
+          >
+            Fewer shows
+          </option>
+          <option
+            value="default"
+            {% if premieresWeightLevel == 'default' %}selected{% endif %}
+          >
+            Default
+          </option>
+          <option
+            value="more"
+            {% if premieresWeightLevel == 'more' %}selected{% endif %}
+          >
+            More shows
+          </option>
+        </select>
+      </div>
+      <p class="text-xs text-base-content/60">
+        Fewer shows: only the most popular titles. More shows: include shows
+        with lower popularity.
+      </p>
     </div>
   </section>
 

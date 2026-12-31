@@ -2,6 +2,7 @@ import {
   deleteProfile,
   resendEmail,
   setStartOfWeekSunday,
+  setCalendarWeightLevels,
   enableNtfyNotifications,
   disableNtfyNotifications,
   setNotificationTime,
@@ -24,6 +25,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   assertHtmlElement(deleteProfileBtn);
   const resendEmailBtn = document.getElementById('email-resend');
   const weekStartCheckbox = document.getElementById('weekstart');
+  const popularWeightLevelSelect = document.getElementById(
+    'popular-weight-level',
+  ) as HTMLSelectElement | null;
+  const premieresWeightLevelSelect = document.getElementById(
+    'premieres-weight-level',
+  ) as HTMLSelectElement | null;
   const notificationTimeSelect = document.getElementById('notification-time');
   const ntfyNotificationsToggle = document.getElementById(
     'ntfy-notifications-toggle',
@@ -95,6 +102,40 @@ document.addEventListener('DOMContentLoaded', async () => {
     t.disabled = false;
     notification(response.messages, 'alert-success');
   });
+
+  const updateCalendarWeightLevels = async () => {
+    if (!popularWeightLevelSelect || !premieresWeightLevelSelect) {
+      return;
+    }
+    const previousPopular = popularWeightLevelSelect.value;
+    const previousPremieres = premieresWeightLevelSelect.value;
+    popularWeightLevelSelect.disabled = true;
+    premieresWeightLevelSelect.disabled = true;
+    const response = await setCalendarWeightLevels(
+      popularWeightLevelSelect.value,
+      premieresWeightLevelSelect.value,
+    );
+    if (response.error) {
+      popularWeightLevelSelect.value = previousPopular;
+      premieresWeightLevelSelect.value = previousPremieres;
+      popularWeightLevelSelect.disabled = false;
+      premieresWeightLevelSelect.disabled = false;
+      notification(response.messages.flat(), 'alert-error');
+      return;
+    }
+    popularWeightLevelSelect.disabled = false;
+    premieresWeightLevelSelect.disabled = false;
+    notification(response.messages, 'alert-success');
+  };
+
+  popularWeightLevelSelect?.addEventListener(
+    'change',
+    updateCalendarWeightLevels,
+  );
+  premieresWeightLevelSelect?.addEventListener(
+    'change',
+    updateCalendarWeightLevels,
+  );
 
   notificationTimeSelect?.addEventListener('change', async ({ target }) => {
     const t = target as HTMLInputElement;

@@ -8,6 +8,7 @@ use App\Config;
 use App\DataObjects\EpisodeData;
 use App\DataObjects\ShowData;
 use App\Entity\Show;
+use App\Services\CalendarPreferencesService;
 use App\Services\EpisodeService;
 use App\Services\ShowService;
 use App\Services\TvMazeService;
@@ -52,7 +53,7 @@ class UpdateTest extends TestCase
 
         $updateService = new UpdateService(
             new ShowService($this->entityManager),
-            new EpisodeService($this->entityManager, $this->config),
+            new EpisodeService($this->entityManager, $this->container->get(CalendarPreferencesService::class)),
             $tvMazeService,
             $this->entityManager,
             $webhookService,
@@ -369,7 +370,7 @@ class UpdateTest extends TestCase
     {
         return (new UpdateService(
             new ShowService($this->entityManager),
-            new EpisodeService($this->entityManager, $this->config),
+            new EpisodeService($this->entityManager, $this->container->get(CalendarPreferencesService::class)),
             $tvMazeService,
             $this->entityManager,
             $webhookService ?? $this->createStub(WebhookService::class),
@@ -638,7 +639,7 @@ class UpdateTest extends TestCase
 
     //     $updateService = new UpdateService(
     //         new ShowService($this->entityManager),
-    //         new EpisodeService($this->entityManager, $this->config),
+    //         new EpisodeService($this->entityManager, $this->container->get(CalendarPreferencesService::class)),
     //         $tvMazeService,
     //         $this->entityManager,
     //         $webhookService,

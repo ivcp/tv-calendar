@@ -1,0 +1,94 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Unit\Services;
+
+use App\Config;
+use App\Entity\User;
+use App\Enum\WeightLevel;
+use App\Services\CalendarPreferencesService;
+use App\Services\EntitlementService;
+use PHPUnit\Framework\TestCase;
+
+final class CalendarPreferencesServiceTest extends TestCase
+{
+    public function testThresholdMovesRelativeToConfiguredDefault(): void
+    {
+        $service = $this->service();
+
+        $this->assertSame(100, $service->threshold(WeightLevel::Fewer, 99, 5, 10));
+        $this->assertSame(99, $service->threshold(WeightLevel::Default, 99, 5, 10));
+        $this->assertSame(89, $service->threshold(WeightLevel::More, 99, 5, 10));
+
+        $this->assertSame(90, $service->threshold(WeightLevel::Fewer, 70, 20, 20));
+        $this->assertSame(70, $service->threshold(WeightLevel::Default, 70, 20, 20));
+        $this->assertSame(50, $service->threshold(WeightLevel::More, 70, 20, 20));
+    }
+
+    public function testThresholdIsClampedToTheWeightRange(): void
+    {
+        $service = $this->service();
+
+        $this->assertSame(100, $service->threshold(WeightLevel::Fewer, 100, 5, 10));
+        $this->assertSame(0, $service->threshold(WeightLevel::More, 0, 5, 10));
+    }
+
+    public function testGuestAndFreeUsersGetTheConfiguredDefaults(): void
+    {
+        $service = $this->service();
+        $freeUser = $this->user('free@example.com', WeightLevel::More, WeightLevel::Fewer);
+
+        $this->assertFalse($service->canCustomize($freeUser));
+        $this->assertSame(99, $service->popularWeightFor(null));
+        $this->assertSame(70, $service->premieresWeightFor(null));
+        $this->assertSame(99, $service->popularWeightFor($freeUser));
+        $this->assertSame(70, $service->premieresWeightFor($freeUser));
+    }
+
+    public function testProUserGetsTheirSavedLevels(): void
+    {
+        $service = $this->service();
+        $proUser = $this->user('pro@example.com', WeightLevel::More, WeightLevel::Fewer);
+
+        $this->assertTrue($service->canCustomize($proUser));
+        $this->assertSame(89, $service->popularWeightFor($proUser));
+        $this->assertSame(90, $service->premieresWeightFor($proUser));
+    }
+
+    public function testProUserWithoutSavedLevelsGetsDefaults(): void
+    {
+        $service = $this->service();
+        $proUser = $this->user('pro@example.com');
+
+        $this->assertSame(99, $service->popularWeightFor($proUser));
+        $this->assertSame(70, $service->premieresWeightFor($proUser));
+    }
+
+    private function service(): CalendarPreferencesService
+    {
+        $config = new Config([
+            'popular_weight' => 99,
+            'premieres_weight' => 70,
+            'pro' => [
+                'unlock_all' => false,
+                'emails' => ['pro@example.com'],
+            ],
+        ]);
+
+        return new CalendarPreferencesService($config, new EntitlementService($config));
+    }
+
+    private function user(
+        string $email,
+        ?WeightLevel $popular = null,
+        ?WeightLevel $premieres = null
+    ): User {
+        $user = new User();
+        $user->setEmail($email);
+        $user->setPopularWeightLevel($popular);
+        $user->setPremieresWeightLevel($premieres);
+
+        return $user;
+    }
+}

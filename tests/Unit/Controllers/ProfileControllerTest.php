@@ -10,9 +10,11 @@ use App\Contracts\AuthInterface;
 use App\Contracts\RequestValidatorInterface;
 use App\Contracts\UserProviderServiceInterface;
 use App\Entity\User;
+use App\Enum\WeightLevel;
 use App\Notifications\DiscordNotificationSender;
 use App\RequestValidators\RequestValidatorFactory;
 use App\ResponseFormatter;
+use App\Services\CalendarPreferencesService;
 use App\Services\NtfyService;
 use App\Services\RequestService;
 use App\Services\UserSettingsService;
@@ -30,11 +32,13 @@ class ProfileControllerTest extends TestCase
     private UserSettingsService&MockObject $userSettingsService;
     private NtfyService&MockObject $ntfyService;
     private RequestValidatorFactory&MockObject $validatorFactory;
+    private CalendarPreferencesService&MockObject $calendarPreferencesService;
 
     protected function setUp(): void
     {
         $this->userSettingsService = $this->createMock(UserSettingsService::class);
         $this->ntfyService = $this->createMock(NtfyService::class);
+        $this->calendarPreferencesService = $this->createMock(CalendarPreferencesService::class);
 
         $validator = $this->createMock(RequestValidatorInterface::class);
         $validator->method('validate')->willReturnArgument(0);
@@ -123,6 +127,48 @@ class ProfileControllerTest extends TestCase
         $this->assertSame('test notification sent', $this->json($response)['msg'] ?? null);
     }
 
+    public function testFreeUserCannotChangeCalendarWeights(): void
+    {
+        $user = $this->user(verified: true);
+        $this->calendarPreferencesService->method('canCustomize')->willReturn(false);
+        $this->userSettingsService->expects($this->never())->method('setCalendarWeightLevels');
+
+        $response = $this->controller()->updateSettings(
+            $this->request($user, [
+                'popularWeightLevel' => 'more',
+                'premieresWeightLevel' => 'fewer',
+            ]),
+            new Response()
+        );
+
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame(
+            'Calendar weights are a Pro feature',
+            $this->json($response)['msg'] ?? null
+        );
+    }
+
+    public function testProUserCanChangeCalendarWeights(): void
+    {
+        $user = $this->user(verified: true);
+        $this->calendarPreferencesService->method('canCustomize')->willReturn(true);
+        $this->userSettingsService
+            ->expects($this->once())
+            ->method('setCalendarWeightLevels')
+            ->with($user, WeightLevel::More, WeightLevel::Fewer);
+
+        $response = $this->controller()->updateSettings(
+            $this->request($user, [
+                'popularWeightLevel' => 'more',
+                'premieresWeightLevel' => 'fewer',
+            ]),
+            new Response()
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('settings saved', $this->json($response)['msg'] ?? null);
+    }
+
     private function controller(): ProfileController
     {
         return new ProfileController(
@@ -136,6 +182,7 @@ class ProfileControllerTest extends TestCase
             $this->ntfyService,
             new Config(['app_url' => 'https://tv-calendar.test']),
             $this->createMock(DiscordNotificationSender::class),
+            $this->calendarPreferencesService,
         );
     }
 

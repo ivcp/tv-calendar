@@ -9,13 +9,16 @@ use App\Contracts\AuthInterface;
 use App\Contracts\UserProviderServiceInterface;
 use App\DataObjects\NotificationMessage;
 use App\Enum\NotificationTime;
+use App\Enum\WeightLevel;
 use App\Notifications\DiscordNotificationSender;
 use App\RequestValidators\EnableDiscordNotificationsRequestValidator;
 use App\RequestValidators\EnableNtfyNotificationsRequestValidator;
 use App\RequestValidators\RequestValidatorFactory;
+use App\RequestValidators\SetCalendarWeightLevelsRequestValidator;
 use App\RequestValidators\SetNotificationTimeRequestValidator;
 use App\RequestValidators\StartOfWeekRequestValidator;
 use App\ResponseFormatter;
+use App\Services\CalendarPreferencesService;
 use App\Services\NtfyService;
 use App\Services\RequestService;
 use App\Services\UrlProtectionService;
@@ -37,6 +40,7 @@ class ProfileController
         private readonly NtfyService $ntfyService,
         private readonly Config $config,
         private readonly DiscordNotificationSender $discordNotification,
+        private readonly CalendarPreferencesService $calendarPreferencesService,
     ) {}
     public function index(Request $request, Response $response): Response
     {
@@ -46,6 +50,8 @@ class ProfileController
             $urlProtectionService = new UrlProtectionService($this->config->get('url_secret_key'));
             $discordWebhookUrl = $urlProtectionService->decrypt($discordUrlEncrypted);
         }
+
+        $canCustomizeCalendar = $this->calendarPreferencesService->canCustomize($user);
 
         return $this->twig->render(
             $response,
@@ -57,7 +63,12 @@ class ProfileController
                 'ntfyTopic' => $user->getNtfyTopic(),
                 'discordWebhookUrl' => $discordWebhookUrl,
                 'startOfWeekSunday' => $user->getStartOfWeekSunday(),
-                'notificationTime' => $user->getNotificationTime()->value
+                'notificationTime' => $user->getNotificationTime()->value,
+                'canCustomizeCalendar' => $canCustomizeCalendar,
+                'popularWeightLevel' => $this->calendarPreferencesService->popularLevelFor($user)->value,
+                'premieresWeightLevel' => $this->calendarPreferencesService->premieresLevelFor($user)->value,
+                'hasSavedCalendarPreferences' => ! $canCustomizeCalendar
+                    && ($user->getPopularWeightLevel() !== null || $user->getPremieresWeightLevel() !== null),
             ]
         );
     }
@@ -98,6 +109,10 @@ class ProfileController
         if (array_key_exists('notificationTime', $body)) {
             return $this->setNotificationTime($request, $response);
         };
+
+        if (array_key_exists('popularWeightLevel', $body) || array_key_exists('premieresWeightLevel', $body)) {
+            return $this->setCalendarWeightLevels($request, $response);
+        }
 
         return $this->responseFormatter->asJSONErrors($response->withStatus(400), 'bad request');
     }
@@ -165,6 +180,30 @@ class ProfileController
             $user,
             NotificationTime::from($data['notificationTime'])
         );
+        return $this->responseFormatter->asJSONMessage($response, 200, 'settings saved');
+    }
+
+    private function setCalendarWeightLevels(Request $request, Response $response): Response
+    {
+        $user = $request->getAttribute('user');
+        if (! $this->calendarPreferencesService->canCustomize($user)) {
+            return $this->responseFormatter->asJSONMessage(
+                $response,
+                403,
+                'Calendar weights are a Pro feature'
+            );
+        }
+
+        $data = $this->requestValidatorFactory->make(SetCalendarWeightLevelsRequestValidator::class)->validate(
+            $request->getParsedBody()
+        );
+
+        $this->userSettingsService->setCalendarWeightLevels(
+            $user,
+            WeightLevel::from($data['popularWeightLevel']),
+            WeightLevel::from($data['premieresWeightLevel'])
+        );
+
         return $this->responseFormatter->asJSONMessage($response, 200, 'settings saved');
     }
 

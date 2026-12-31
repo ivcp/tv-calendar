@@ -1,6 +1,7 @@
 import { Episode, Schedule } from '../types';
-import { isAbortError } from '../utils/ajax';
+import { isAbortError, setCalendarWeightLevels } from '../utils/ajax';
 import { assertHtmlElement } from '../utils/assertElement';
+import { notification } from '../utils/notification';
 import {
   getLocalShowlist,
   getSchedule,
@@ -100,14 +101,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   let activeRequest: AbortController | null = null;
   let requestId = 0;
 
-  const showSchedule = async (schedule: Schedule) => {
+  const showSchedule = async (schedule: Schedule, force = false) => {
     // Ignore clicks on the tab that is already loading, or on the schedule
     // that is already on screen.
-    if (pendingSchedule === schedule) {
-      return;
-    }
-    if (pendingSchedule === null && schedule === currentSchedule) {
-      return;
+    if (!force) {
+      if (pendingSchedule === schedule) {
+        return;
+      }
+      if (pendingSchedule === null && schedule === currentSchedule) {
+        return;
+      }
     }
 
     activeRequest?.abort();
@@ -187,6 +190,116 @@ document.addEventListener('DOMContentLoaded', async () => {
   userShowsBtn.addEventListener('click', () => showSchedule('user'));
   popularShowsBtn.addEventListener('click', () => showSchedule('popular'));
   premieresShowsBtn.addEventListener('click', () => showSchedule('premieres'));
+
+  const settingsContainer = document.getElementById('calendar-settings');
+  const settingsButton = document.getElementById(
+    'calendar-settings-btn',
+  ) as HTMLButtonElement | null;
+  const settingsPanel = document.getElementById('calendar-settings-panel');
+  const popularWeightRadios = Array.from(
+    document.querySelectorAll<HTMLInputElement>(
+      'input[name="popular-weight-level"]',
+    ),
+  );
+  const premieresWeightRadios = Array.from(
+    document.querySelectorAll<HTMLInputElement>(
+      'input[name="premieres-weight-level"]',
+    ),
+  );
+
+  const setSettingsOpen = (open: boolean) => {
+    settingsContainer?.classList.toggle('dropdown-open', open);
+    settingsPanel?.classList.toggle('hidden', !open);
+    settingsButton?.setAttribute('aria-expanded', String(open));
+  };
+
+  settingsButton?.addEventListener('click', event => {
+    event.stopPropagation();
+    setSettingsOpen(settingsPanel?.classList.contains('hidden') ?? false);
+  });
+
+  document.addEventListener('click', event => {
+    if (
+      settingsPanel &&
+      !settingsPanel.classList.contains('hidden') &&
+      settingsContainer &&
+      !settingsContainer.contains(event.target as Node)
+    ) {
+      setSettingsOpen(false);
+    }
+  });
+
+  document.addEventListener('keydown', event => {
+    if (
+      event.key === 'Escape' &&
+      settingsPanel &&
+      !settingsPanel.classList.contains('hidden')
+    ) {
+      setSettingsOpen(false);
+      settingsButton?.focus();
+    }
+  });
+
+  const checkedValue = (radios: HTMLInputElement[]) =>
+    radios.find(radio => radio.checked)?.value;
+
+  if (
+    popularWeightRadios.length > 0 &&
+    premieresWeightRadios.length > 0 &&
+    !popularWeightRadios[0].disabled
+  ) {
+    let savedPopular = checkedValue(popularWeightRadios);
+    let savedPremieres = checkedValue(premieresWeightRadios);
+
+    const setRadiosDisabled = (disabled: boolean) => {
+      [...popularWeightRadios, ...premieresWeightRadios].forEach(radio => {
+        radio.disabled = disabled;
+      });
+    };
+
+    const restoreSelection = (popular?: string, premieres?: string) => {
+      popularWeightRadios.forEach(radio => {
+        radio.checked = radio.value === popular;
+      });
+      premieresWeightRadios.forEach(radio => {
+        radio.checked = radio.value === premieres;
+      });
+    };
+
+    const handleCalendarWeightChange = async () => {
+      const popular = checkedValue(popularWeightRadios);
+      const premieres = checkedValue(premieresWeightRadios);
+      if (!popular || !premieres) {
+        return;
+      }
+
+      const previousPopular = savedPopular;
+      const previousPremieres = savedPremieres;
+      setRadiosDisabled(true);
+
+      const response = await setCalendarWeightLevels(popular, premieres);
+      if (response.error) {
+        restoreSelection(previousPopular, previousPremieres);
+        setRadiosDisabled(false);
+        notification(response.messages.flat(), 'alert-error');
+        return;
+      }
+
+      savedPopular = popular;
+      savedPremieres = premieres;
+      setRadiosDisabled(false);
+      notification(response.messages, 'alert-success');
+
+      cache.clear();
+      if (currentSchedule && currentSchedule !== 'user') {
+        await showSchedule(currentSchedule, true);
+      }
+    };
+
+    [...popularWeightRadios, ...premieresWeightRadios].forEach(radio => {
+      radio.addEventListener('change', handleCalendarWeightChange);
+    });
+  }
 
   await showSchedule(initialSchedule);
 });

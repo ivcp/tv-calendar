@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts;
 
 use App\Enum\NotificationTime;
+use App\Enum\WeightLevel;
 use DateTime;
 
 interface UserInterface
@@ -24,4 +25,8 @@ interface UserInterface
     public function getDiscordWebhookUrl(): ?string;
     public function getNotificationTime(): NotificationTime;
     public function setNotificationTime(NotificationTime $notificationTime): self;
+    public function getPopularWeightLevel(): ?WeightLevel;
+    public function setPopularWeightLevel(?WeightLevel $popularWeightLevel): self;
+    public function getPremieresWeightLevel(): ?WeightLevel;
+    public function setPremieresWeightLevel(?WeightLevel $premieresWeightLevel): self;
 }

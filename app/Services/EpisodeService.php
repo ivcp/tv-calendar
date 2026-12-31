@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Config;
 use App\DataObjects\EpisodeData;
 use App\Entity\User;
 use App\Enum\ScheduleType;
@@ -22,7 +21,7 @@ class EpisodeService
 
     public function __construct(
         private readonly EntityManager $entityManager,
-        private readonly Config $config
+        private readonly CalendarPreferencesService $calendarPreferencesService,
     ) {}
 
     public function getEpisodesForMonth(
@@ -68,11 +67,17 @@ class EpisodeService
         ];
 
         [$parameter, $parameterType] = match ($type) {
-            ScheduleType::Popular => [$this->config->get('popular_weight'), ParameterType::INTEGER],
+            ScheduleType::Popular => [
+                $this->calendarPreferencesService->popularWeightFor($user),
+                ParameterType::INTEGER,
+            ],
             ScheduleType::User => $user
                 ? [$user->getId(), ParameterType::INTEGER]
                 : [$localList, ArrayParameterType::INTEGER],
-            ScheduleType::Premieres => [$this->config->get('premieres_weight'), ParameterType::INTEGER],
+            ScheduleType::Premieres => [
+                $this->calendarPreferencesService->premieresWeightFor($user),
+                ParameterType::INTEGER,
+            ],
         };
 
         $parameters[] = $parameter;

@@ -10,6 +10,7 @@ use App\Entity\Show;
 use App\Entity\User;
 use App\Enum\NotificationTime;
 use App\Enum\ScheduleType;
+use App\Enum\WeightLevel;
 use App\Services\EpisodeService;
 use DateTime;
 use DI\Container;
@@ -313,6 +314,84 @@ final class EpisodeServiceTest extends TestCase
         $this->assertContains('Threshold Show S05E01', $episodeNames);
         // shows below the configured weight are excluded
         $this->assertNotContains('Guest Show S03E01', $episodeNames);
+    }
+
+    public function testProUserCalendarWeightPreferencesAreApplied(): void
+    {
+        $proUser = $this->createUser('pro@example.com');
+        $proUser->setPopularWeightLevel(WeightLevel::More);
+        $proUser->setPremieresWeightLevel(WeightLevel::Fewer);
+        $this->em->flush();
+
+        $popularEpisodes = $this->episodeService->getEpisodesForMonth(
+            new DateTime('2026-11-01'),
+            'UTC',
+            ScheduleType::Popular,
+            $proUser,
+            []
+        );
+        $premieresEpisodes = $this->episodeService->getEpisodesForMonth(
+            new DateTime('2026-11-01'),
+            'UTC',
+            ScheduleType::Premieres,
+            $proUser,
+            []
+        );
+
+        $this->assertSame(
+            [
+                'Popular Show S01E01',
+                'Popular Show S01E02',
+                'Unpopular Show S02E01',
+                'High Weight Show S04E01',
+            ],
+            $this->getEpisodeNames($popularEpisodes)
+        );
+        $this->assertSame(
+            [
+                'Popular Show S01E01',
+                'Unpopular Show S02E01',
+                'High Weight Show S04E01',
+            ],
+            $this->getEpisodeNames($premieresEpisodes)
+        );
+    }
+
+    public function testDowngradedUserPreferencesArePreservedButIgnored(): void
+    {
+        $this->user->setPopularWeightLevel(WeightLevel::More);
+        $this->user->setPremieresWeightLevel(WeightLevel::Fewer);
+        $this->em->flush();
+
+        $popularEpisodes = $this->episodeService->getEpisodesForMonth(
+            new DateTime('2026-11-01'),
+            'UTC',
+            ScheduleType::Popular,
+            $this->user,
+            []
+        );
+        $premieresEpisodes = $this->episodeService->getEpisodesForMonth(
+            new DateTime('2026-11-01'),
+            'UTC',
+            ScheduleType::Premieres,
+            $this->user,
+            []
+        );
+
+        $this->assertSame(
+            [
+                'Popular Show S01E01',
+                'Popular Show S01E02',
+                'High Weight Show S04E01',
+            ],
+            $this->getEpisodeNames($popularEpisodes)
+        );
+        $this->assertContains(
+            'Threshold Show S05E01',
+            $this->getEpisodeNames($premieresEpisodes)
+        );
+        $this->assertSame(WeightLevel::More, $this->user->getPopularWeightLevel());
+        $this->assertSame(WeightLevel::Fewer, $this->user->getPremieresWeightLevel());
     }
 
     public function testMonthBoundariesFollowTheRequestedTimeZone(): void

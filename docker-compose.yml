@@ -158,7 +158,7 @@ services:
           memory: 950M
 
   ntfy-test:
-    image: binwiederhier/ntfy
+    image: binwiederhier/ntfy:v2.38
     container_name: tv-calendar-ntfy-test
     command:
       - serve

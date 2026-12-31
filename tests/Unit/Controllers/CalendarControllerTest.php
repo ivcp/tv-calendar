@@ -6,7 +6,9 @@ namespace Tests\Unit\Controllers;
 
 use App\Contracts\RequestValidatorFactoryInterface;
 use App\Controllers\CalendarController;
+use App\Enum\WeightLevel;
 use App\ResponseFormatter;
+use App\Services\CalendarPreferencesService;
 use App\Services\CalendarService;
 use App\Services\RequestService;
 use DateTimeImmutable;
@@ -66,6 +68,16 @@ class CalendarControllerTest extends TestCase
         $this->assertSame($month, $this->renderMonth($month)['month']);
     }
 
+    public function testItPassesCalendarPreferenceDataToTheTemplate(): void
+    {
+        $payload = $this->renderMonth($this->month(0));
+
+        $this->assertFalse($payload['canCustomizeCalendar']);
+        $this->assertSame('default', $payload['popularWeightLevel']);
+        $this->assertSame('default', $payload['premieresWeightLevel']);
+        $this->assertFalse($payload['hasSavedCalendarPreferences']);
+    }
+
     private function month(int $offset): string
     {
         return (new DateTimeImmutable('first day of this month'))
@@ -95,12 +107,18 @@ class CalendarControllerTest extends TestCase
         $requestService = $this->createMock(RequestService::class);
         $requestService->method('isXhr')->willReturn(false);
 
+        $calendarPreferencesService = $this->createMock(CalendarPreferencesService::class);
+        $calendarPreferencesService->method('canCustomize')->willReturn(false);
+        $calendarPreferencesService->method('popularLevelFor')->willReturn(WeightLevel::Default);
+        $calendarPreferencesService->method('premieresLevelFor')->willReturn(WeightLevel::Default);
+
         $controller = new CalendarController(
             $twig,
             $this->createMock(CalendarService::class),
             $requestService,
             $this->createMock(ResponseFormatter::class),
             $this->createMock(RequestValidatorFactoryInterface::class),
+            $calendarPreferencesService,
         );
 
         $request = (new ServerRequestFactory())

@@ -76,6 +76,21 @@ async function setNotificationTime(time: string): Promise<Result> {
   }
 }
 
+async function setCalendarWeightLevels(
+  popularWeightLevel: string,
+  premieresWeightLevel: string,
+): Promise<Result> {
+  try {
+    return await getResult(`/profile`, 'PATCH', {
+      _METHOD: 'PATCH',
+      popularWeightLevel,
+      premieresWeightLevel,
+    });
+  } catch (error) {
+    return { error: true, messages: ['something went wrong'] };
+  }
+}
+
 async function enableNtfyNotifications(
   password: string,
   confirmPassword: string,
@@ -314,6 +329,7 @@ export {
   resendEmail,
   deleteProfile,
   setStartOfWeekSunday,
+  setCalendarWeightLevels,
   enableNtfyNotifications,
   enableDiscordNotifications,
   disableNtfyNotifications,

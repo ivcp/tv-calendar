@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Config;
 use App\Entity\User;
 use App\Enum\NotificationTime;
+use App\Enum\WeightLevel;
 use App\Services\UrlProtectionService;
 use Doctrine\ORM\EntityManager;
 use RuntimeException;
@@ -30,6 +31,17 @@ class UserSettingsService
     public function setNotificationTime(User $user, NotificationTime $notificationTime): void
     {
         $user->setNotificationTime($notificationTime);
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+    }
+
+    public function setCalendarWeightLevels(
+        User $user,
+        WeightLevel $popularWeightLevel,
+        WeightLevel $premieresWeightLevel
+    ): void {
+        $user->setPopularWeightLevel($popularWeightLevel);
+        $user->setPremieresWeightLevel($premieresWeightLevel);
         $this->entityManager->persist($user);
         $this->entityManager->flush();
     }
