@@ -91,6 +91,21 @@ async function setCalendarWeightLevels(
   }
 }
 
+async function setCalendarGenres(
+  tab: 'popular' | 'premieres',
+  genres: string[],
+): Promise<Result> {
+  try {
+    return await getResult(`/profile`, 'PATCH', {
+      _METHOD: 'PATCH',
+      tab,
+      genres,
+    });
+  } catch (error) {
+    return { error: true, messages: ['something went wrong'] };
+  }
+}
+
 async function enableNtfyNotifications(
   password: string,
   confirmPassword: string,
@@ -330,6 +345,7 @@ export {
   deleteProfile,
   setStartOfWeekSunday,
   setCalendarWeightLevels,
+  setCalendarGenres,
   enableNtfyNotifications,
   enableDiscordNotifications,
   disableNtfyNotifications,

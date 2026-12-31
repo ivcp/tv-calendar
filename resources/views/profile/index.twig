@@ -166,6 +166,55 @@
         with lower popularity.
       </p>
     </div>
+
+    <details class="group border-t border-base-300 pt-4">
+      <summary
+        class="flex cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden"
+      >
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke-width="2"
+          stroke="currentColor"
+          class="size-3 shrink-0 transition-transform group-open:rotate-90"
+          aria-hidden="true"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="m8.25 4.5 7.5 7.5-7.5 7.5"
+          />
+        </svg>
+        <span class="font-semibold">Genre filters</span>
+        <span class="mb-0.5 badge badge-primary badge-sm">Pro</span>
+      </summary>
+      <div class="mt-4 space-y-4">
+        <p class="text-sm text-base-content/70">
+          Only show selected genres in Popular and Premieres. Leave empty to
+          show all genres.
+        </p>
+        {% if not canCustomizeCalendar %}
+        <p class="text-sm text-base-content/70">
+          Calendar filters are a Pro feature. Free accounts show all genres.
+        </p>
+        {% endif %}
+        <div class="space-y-4">
+          {% include 'components/calendar-genre-filter.twig' with {
+            title: 'Popular genres',
+            tab: 'popular',
+            selectedGenres: popularGenres,
+            canCustomizeCalendar: canCustomizeCalendar
+          } only %}
+          {% include 'components/calendar-genre-filter.twig' with {
+            title: 'Premieres genres',
+            tab: 'premieres',
+            selectedGenres: premieresGenres,
+            canCustomizeCalendar: canCustomizeCalendar
+          } only %}
+        </div>
+      </div>
+    </details>
   </section>
 
   <section class="card surface bg-base-200 p-6 space-y-6">

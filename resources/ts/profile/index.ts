@@ -19,6 +19,7 @@ import {
 } from '../utils/assertElement';
 import { notification } from '../utils/notification';
 import { confirmDialog } from '../utils/confirmDialog';
+import { initCalendarGenreFilters } from '../utils/calendarGenreFilters';
 
 document.addEventListener('DOMContentLoaded', async () => {
   const deleteProfileBtn = document.getElementById('delete-account');
@@ -89,6 +90,8 @@ document.addEventListener('DOMContentLoaded', async () => {
       notification(response.messages, 'alert-success');
     });
   }
+
+  initCalendarGenreFilters();
 
   weekStartCheckbox?.addEventListener('change', async ({ target }) => {
     const t = target as HTMLInputElement;

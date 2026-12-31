@@ -169,6 +169,70 @@ class ProfileControllerTest extends TestCase
         $this->assertSame('settings saved', $this->json($response)['msg'] ?? null);
     }
 
+    public function testFreeUserCannotChangeCalendarGenres(): void
+    {
+        $user = $this->user(verified: true);
+        $this->calendarPreferencesService->method('canCustomize')->willReturn(false);
+        $this->userSettingsService->expects($this->never())->method('setPopularGenres');
+        $this->userSettingsService->expects($this->never())->method('setPremieresGenres');
+
+        $response = $this->controller()->updateSettings(
+            $this->request($user, [
+                'tab' => 'popular',
+                'genres' => ['Drama'],
+            ]),
+            new Response()
+        );
+
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame(
+            'Calendar filters are a Pro feature',
+            $this->json($response)['msg'] ?? null
+        );
+    }
+
+    public function testProUserCanChangePopularGenres(): void
+    {
+        $user = $this->user(verified: true);
+        $this->calendarPreferencesService->method('canCustomize')->willReturn(true);
+        $this->userSettingsService
+            ->expects($this->once())
+            ->method('setPopularGenres')
+            ->with($user, ['Drama', 'Comedy']);
+
+        $response = $this->controller()->updateSettings(
+            $this->request($user, [
+                'tab' => 'popular',
+                'genres' => ['Drama', 'Comedy'],
+            ]),
+            new Response()
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('settings saved', $this->json($response)['msg'] ?? null);
+    }
+
+    public function testProUserCanChangePremieresGenres(): void
+    {
+        $user = $this->user(verified: true);
+        $this->calendarPreferencesService->method('canCustomize')->willReturn(true);
+        $this->userSettingsService
+            ->expects($this->once())
+            ->method('setPremieresGenres')
+            ->with($user, ['Action']);
+
+        $response = $this->controller()->updateSettings(
+            $this->request($user, [
+                'tab' => 'premieres',
+                'genres' => ['Action'],
+            ]),
+            new Response()
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('settings saved', $this->json($response)['msg'] ?? null);
+    }
+
     private function controller(): ProfileController
     {
         return new ProfileController(

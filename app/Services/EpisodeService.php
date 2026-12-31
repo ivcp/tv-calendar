@@ -50,7 +50,6 @@ class EpisodeService
             ScheduleType::User => $user ? ' AND us.user_id = ? ' : ' AND e.show_id IN (?)',
             ScheduleType::Premieres => ' AND e.number = 1 AND s.weight >= ?',
         };
-        $sql .= ' ORDER BY e.show_id ASC, e.id ASC';
 
         $parameters = [
             $month->format('Y-m-1'),
@@ -82,6 +81,20 @@ class EpisodeService
 
         $parameters[] = $parameter;
         $types[] = $parameterType;
+
+        if ($type === ScheduleType::Popular || $type === ScheduleType::Premieres) {
+            $genres = $type === ScheduleType::Popular
+                ? $this->calendarPreferencesService->popularGenresFor($user)
+                : $this->calendarPreferencesService->premieresGenresFor($user);
+
+            if ($genres !== []) {
+                $sql .= " AND string_to_array(COALESCE(s.genres, ''), ',') && string_to_array(?, ',')";
+                $parameters[] = implode(',', $genres);
+                $types[] = ParameterType::STRING;
+            }
+        }
+
+        $sql .= ' ORDER BY e.show_id ASC, e.id ASC';
 
         return $conn->executeQuery($sql, $parameters, $types)->fetchAllAssociative();
     }

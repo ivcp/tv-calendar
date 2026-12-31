@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Config;
 use App\Contracts\UserInterface;
+use App\Enum\Genres;
 use App\Enum\WeightLevel;
 
 class CalendarPreferencesService
@@ -45,6 +46,35 @@ class CalendarPreferencesService
         return $user->getPremieresWeightLevel() ?? WeightLevel::Default;
     }
 
+    public function popularGenresFor(?UserInterface $user): array
+    {
+        if (! $this->canCustomize($user)) {
+            return [];
+        }
+
+        return $this->sanitizeGenres($user->getPopularGenres());
+    }
+
+    public function premieresGenresFor(?UserInterface $user): array
+    {
+        if (! $this->canCustomize($user)) {
+            return [];
+        }
+
+        return $this->sanitizeGenres($user->getPremieresGenres());
+    }
+
+    public function hasStoredPreferences(?UserInterface $user): bool
+    {
+        return $user !== null
+            && (
+                $user->getPopularWeightLevel() !== null
+                || $user->getPremieresWeightLevel() !== null
+                || $user->getPopularGenres() !== []
+                || $user->getPremieresGenres() !== []
+            );
+    }
+
     public function popularWeightFor(?UserInterface $user): int
     {
         return $this->threshold(
@@ -78,5 +108,25 @@ class CalendarPreferencesService
         };
 
         return max(self::MIN_WEIGHT, min(self::MAX_WEIGHT, $weight));
+    }
+
+    /**
+     * @param array<int, mixed> $genres
+     * @return string[]
+     */
+    private function sanitizeGenres(array $genres): array
+    {
+        $allowed = array_column(
+            array_filter(
+                Genres::cases(),
+                static fn(Genres $genre): bool => $genre !== Genres::Default
+            ),
+            'value'
+        );
+
+        return array_values(array_unique(array_filter(
+            $genres,
+            static fn(mixed $genre): bool => is_string($genre) && in_array($genre, $allowed, true)
+        )));
     }
 }

@@ -67,6 +67,13 @@ final class EpisodeServiceTest extends TestCase
         $this->atThresholdShow = $this->createShow(5, 'Threshold Show', $this->premieresWeight);
         $this->aboveThresholdShow = $this->createShow(6, 'Above Threshold Show', $this->premieresWeight + 1);
 
+        $this->popularShow->setGenres(['Drama']);
+        $this->unpopularShow->setGenres(['Comedy']);
+        $this->guestShow->setGenres(['Action']);
+        $this->highWeightShow->setGenres(['Drama', 'Comedy']);
+        $this->atThresholdShow->setGenres(['Action']);
+        $this->aboveThresholdShow->setGenres(['Action', 'Thriller']);
+
         // UTC November: inside the month
         $this->episodes['popular-in-start'] = $this->createEpisode(
             $this->popularShow,
@@ -392,6 +399,100 @@ final class EpisodeServiceTest extends TestCase
         );
         $this->assertSame(WeightLevel::More, $this->user->getPopularWeightLevel());
         $this->assertSame(WeightLevel::Fewer, $this->user->getPremieresWeightLevel());
+    }
+
+    public function testProUserGenreFiltersAreAppliedIndependentlyPerTab(): void
+    {
+        $proUser = $this->createUser('pro@example.com');
+        $proUser->setPopularGenres(['Comedy']);
+        $proUser->setPremieresGenres(['Action']);
+        $this->em->flush();
+
+        $popularEpisodes = $this->episodeService->getEpisodesForMonth(
+            new DateTime('2026-11-01'),
+            'UTC',
+            ScheduleType::Popular,
+            $proUser,
+            []
+        );
+        $premieresEpisodes = $this->episodeService->getEpisodesForMonth(
+            new DateTime('2026-11-01'),
+            'UTC',
+            ScheduleType::Premieres,
+            $proUser,
+            []
+        );
+
+        $this->assertSame(
+            ['High Weight Show S04E01'],
+            $this->getEpisodeNames($popularEpisodes)
+        );
+        $this->assertSame(
+            ['Threshold Show S05E01', 'Above Threshold Show S06E01'],
+            $this->getEpisodeNames($premieresEpisodes)
+        );
+    }
+
+    public function testDowngradedUserGenreFiltersArePreservedButIgnored(): void
+    {
+        $this->user->setPopularGenres(['Comedy']);
+        $this->user->setPremieresGenres(['Action']);
+        $this->em->flush();
+
+        $popularEpisodes = $this->episodeService->getEpisodesForMonth(
+            new DateTime('2026-11-01'),
+            'UTC',
+            ScheduleType::Popular,
+            $this->user,
+            []
+        );
+        $premieresEpisodes = $this->episodeService->getEpisodesForMonth(
+            new DateTime('2026-11-01'),
+            'UTC',
+            ScheduleType::Premieres,
+            $this->user,
+            []
+        );
+
+        $this->assertSame(
+            [
+                'Popular Show S01E01',
+                'Popular Show S01E02',
+                'High Weight Show S04E01',
+            ],
+            $this->getEpisodeNames($popularEpisodes)
+        );
+        $this->assertContains(
+            'Popular Show S01E01',
+            $this->getEpisodeNames($premieresEpisodes)
+        );
+        $this->assertSame(['Comedy'], $this->user->getPopularGenres());
+        $this->assertSame(['Action'], $this->user->getPremieresGenres());
+    }
+
+    public function testEmptyGenreFilterReturnsAllGenres(): void
+    {
+        $proUser = $this->createUser('pro@example.com');
+        $proUser->setPopularGenres([]);
+        $proUser->setPremieresGenres([]);
+        $this->em->flush();
+
+        $episodes = $this->episodeService->getEpisodesForMonth(
+            new DateTime('2026-11-01'),
+            'UTC',
+            ScheduleType::Popular,
+            $proUser,
+            []
+        );
+
+        $this->assertSame(
+            [
+                'Popular Show S01E01',
+                'Popular Show S01E02',
+                'High Weight Show S04E01',
+            ],
+            $this->getEpisodeNames($episodes)
+        );
     }
 
     public function testMonthBoundariesFollowTheRequestedTimeZone(): void

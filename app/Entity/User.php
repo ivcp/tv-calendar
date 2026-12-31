@@ -76,6 +76,12 @@ class User implements UserInterface
     )]
     private ?WeightLevel $premieresWeightLevel = null;
 
+    #[Column(name: 'popular_genres', type: Types::JSON, nullable: true)]
+    private ?array $popularGenres = null;
+
+    #[Column(name: 'premieres_genres', type: Types::JSON, nullable: true)]
+    private ?array $premieresGenres = null;
+
 
     #[OneToMany(targetEntity: UserShows::class, mappedBy: 'user', cascade: ['persist'])]
     private Collection $userShows;
@@ -289,6 +295,30 @@ class User implements UserInterface
     public function setPremieresWeightLevel(?WeightLevel $premieresWeightLevel): self
     {
         $this->premieresWeightLevel = $premieresWeightLevel;
+
+        return $this;
+    }
+
+    public function getPopularGenres(): array
+    {
+        return $this->popularGenres ?? [];
+    }
+
+    public function setPopularGenres(array $popularGenres): self
+    {
+        $this->popularGenres = $popularGenres ?: null;
+
+        return $this;
+    }
+
+    public function getPremieresGenres(): array
+    {
+        return $this->premieresGenres ?? [];
+    }
+
+    public function setPremieresGenres(array $premieresGenres): self
+    {
+        $this->premieresGenres = $premieresGenres ?: null;
 
         return $this;
     }

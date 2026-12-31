@@ -29,4 +29,8 @@ interface UserInterface
     public function setPopularWeightLevel(?WeightLevel $popularWeightLevel): self;
     public function getPremieresWeightLevel(): ?WeightLevel;
     public function setPremieresWeightLevel(?WeightLevel $premieresWeightLevel): self;
+    public function getPopularGenres(): array;
+    public function setPopularGenres(array $popularGenres): self;
+    public function getPremieresGenres(): array;
+    public function setPremieresGenres(array $premieresGenres): self;
 }

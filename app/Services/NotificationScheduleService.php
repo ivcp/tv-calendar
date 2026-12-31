@@ -181,7 +181,11 @@ class NotificationScheduleService
                 s.summary as "showSummary", 
                 s.network_name as "networkName", 
                 s.web_channel_name as "webChannelName",                
-                JSON_AGG(DISTINCT u) AS "users"
+                JSON_AGG(DISTINCT jsonb_build_object(
+                    \'ntfy_topic\', u.ntfy_topic,
+                    \'discord_webhook_url\', u.discord_webhook_url,
+                    \'notification_time\', u.notification_time
+                )) AS "users"
                 FROM episodes e
                 INNER JOIN shows s ON s.id = e.show_id
                 INNER JOIN users_shows us ON us.show_id = s.id AND us.notifications_enabled = true

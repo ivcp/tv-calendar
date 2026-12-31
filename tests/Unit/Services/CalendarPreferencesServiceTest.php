@@ -65,6 +65,40 @@ final class CalendarPreferencesServiceTest extends TestCase
         $this->assertSame(70, $service->premieresWeightFor($proUser));
     }
 
+    public function testGuestAndFreeUsersHaveNoGenreFilters(): void
+    {
+        $service = $this->service();
+        $freeUser = $this->user('free@example.com');
+        $freeUser->setPopularGenres(['Drama']);
+        $freeUser->setPremieresGenres(['Comedy']);
+
+        $this->assertSame([], $service->popularGenresFor(null));
+        $this->assertSame([], $service->premieresGenresFor(null));
+        $this->assertSame([], $service->popularGenresFor($freeUser));
+        $this->assertSame([], $service->premieresGenresFor($freeUser));
+    }
+
+    public function testProUserGetsIndependentSanitizedGenreFilters(): void
+    {
+        $service = $this->service();
+        $proUser = $this->user('pro@example.com');
+        $proUser->setPopularGenres(['Drama', 'Drama', 'NotAGenre']);
+        $proUser->setPremieresGenres(['Comedy']);
+
+        $this->assertSame(['Drama'], $service->popularGenresFor($proUser));
+        $this->assertSame(['Comedy'], $service->premieresGenresFor($proUser));
+    }
+
+    public function testHasStoredPreferencesIncludesGenres(): void
+    {
+        $service = $this->service();
+        $user = $this->user('user@example.com');
+        $this->assertFalse($service->hasStoredPreferences($user));
+
+        $user->setPopularGenres(['Drama']);
+        $this->assertTrue($service->hasStoredPreferences($user));
+    }
+
     private function service(): CalendarPreferencesService
     {
         $config = new Config([

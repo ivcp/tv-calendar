@@ -75,6 +75,8 @@ class CalendarControllerTest extends TestCase
         $this->assertFalse($payload['canCustomizeCalendar']);
         $this->assertSame('default', $payload['popularWeightLevel']);
         $this->assertSame('default', $payload['premieresWeightLevel']);
+        $this->assertSame([], $payload['popularGenres']);
+        $this->assertSame([], $payload['premieresGenres']);
         $this->assertFalse($payload['hasSavedCalendarPreferences']);
     }
 
@@ -111,6 +113,9 @@ class CalendarControllerTest extends TestCase
         $calendarPreferencesService->method('canCustomize')->willReturn(false);
         $calendarPreferencesService->method('popularLevelFor')->willReturn(WeightLevel::Default);
         $calendarPreferencesService->method('premieresLevelFor')->willReturn(WeightLevel::Default);
+        $calendarPreferencesService->method('popularGenresFor')->willReturn([]);
+        $calendarPreferencesService->method('premieresGenresFor')->willReturn([]);
+        $calendarPreferencesService->method('hasStoredPreferences')->willReturn(false);
 
         $controller = new CalendarController(
             $twig,

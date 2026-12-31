@@ -81,9 +81,10 @@ class CalendarController
             'canCustomizeCalendar' => $canCustomize,
             'popularWeightLevel' => $this->calendarPreferencesService->popularLevelFor($user)->value,
             'premieresWeightLevel' => $this->calendarPreferencesService->premieresLevelFor($user)->value,
+            'popularGenres' => $this->calendarPreferencesService->popularGenresFor($user),
+            'premieresGenres' => $this->calendarPreferencesService->premieresGenresFor($user),
             'hasSavedCalendarPreferences' => ! $canCustomize
-                && $user !== null
-                && ($user->getPopularWeightLevel() !== null || $user->getPremieresWeightLevel() !== null),
+                && $this->calendarPreferencesService->hasStoredPreferences($user),
         ];
     }
 

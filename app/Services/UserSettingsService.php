@@ -46,6 +46,20 @@ class UserSettingsService
         $this->entityManager->flush();
     }
 
+    public function setPopularGenres(User $user, array $genres): void
+    {
+        $user->setPopularGenres($genres);
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+    }
+
+    public function setPremieresGenres(User $user, array $genres): void
+    {
+        $user->setPremieresGenres($genres);
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+    }
+
     public function setupNtfyNotifications(User $user, string $notificationsPassword): void
     {
         $topic = $this->generateAndCheckTopic();

@@ -2,6 +2,7 @@ import { Episode, Schedule } from '../types';
 import { isAbortError, setCalendarWeightLevels } from '../utils/ajax';
 import { assertHtmlElement } from '../utils/assertElement';
 import { notification } from '../utils/notification';
+import { initCalendarGenreFilters } from '../utils/calendarGenreFilters';
 import {
   getLocalShowlist,
   getSchedule,
@@ -300,6 +301,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       radio.addEventListener('change', handleCalendarWeightChange);
     });
   }
+
+  initCalendarGenreFilters(async tab => {
+    cache.clear();
+    if (currentSchedule === tab) {
+      await showSchedule(tab, true);
+    }
+  });
 
   await showSchedule(initialSchedule);
 });
