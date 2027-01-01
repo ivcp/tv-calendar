@@ -15,6 +15,7 @@ use App\RequestValidators\EnableDiscordNotificationsRequestValidator;
 use App\RequestValidators\EnableNtfyNotificationsRequestValidator;
 use App\RequestValidators\RequestValidatorFactory;
 use App\RequestValidators\SetCalendarGenresRequestValidator;
+use App\RequestValidators\SetCalendarNetworksRequestValidator;
 use App\RequestValidators\SetCalendarWeightLevelsRequestValidator;
 use App\RequestValidators\SetNotificationTimeRequestValidator;
 use App\RequestValidators\StartOfWeekRequestValidator;
@@ -70,6 +71,8 @@ class ProfileController
                 'premieresWeightLevel' => $this->calendarPreferencesService->premieresLevelFor($user)->value,
                 'popularGenres' => $this->calendarPreferencesService->popularGenresFor($user),
                 'premieresGenres' => $this->calendarPreferencesService->premieresGenresFor($user),
+                'popularNetworks' => $this->calendarPreferencesService->popularNetworksFor($user),
+                'premieresNetworks' => $this->calendarPreferencesService->premieresNetworksFor($user),
                 'hasSavedCalendarPreferences' => ! $canCustomizeCalendar
                     && $this->calendarPreferencesService->hasStoredPreferences($user),
             ]
@@ -119,6 +122,10 @@ class ProfileController
 
         if (array_key_exists('tab', $body) && array_key_exists('genres', $body)) {
             return $this->setCalendarGenres($request, $response);
+        }
+
+        if (array_key_exists('tab', $body) && array_key_exists('networks', $body)) {
+            return $this->setCalendarNetworks($request, $response);
         }
 
         return $this->responseFormatter->asJSONErrors($response->withStatus(400), 'bad request');
@@ -233,6 +240,30 @@ class ProfileController
             $this->userSettingsService->setPopularGenres($user, $data['genres']);
         } else {
             $this->userSettingsService->setPremieresGenres($user, $data['genres']);
+        }
+
+        return $this->responseFormatter->asJSONMessage($response, 200, 'settings saved');
+    }
+
+    private function setCalendarNetworks(Request $request, Response $response): Response
+    {
+        $user = $request->getAttribute('user');
+        if (! $this->calendarPreferencesService->canCustomize($user)) {
+            return $this->responseFormatter->asJSONMessage(
+                $response,
+                403,
+                'Calendar filters are a Pro feature'
+            );
+        }
+
+        $data = $this->requestValidatorFactory->make(SetCalendarNetworksRequestValidator::class)->validate(
+            $request->getParsedBody()
+        );
+
+        if ($data['tab'] === 'popular') {
+            $this->userSettingsService->setPopularNetworks($user, $data['networks']);
+        } else {
+            $this->userSettingsService->setPremieresNetworks($user, $data['networks']);
         }
 
         return $this->responseFormatter->asJSONMessage($response, 200, 'settings saved');

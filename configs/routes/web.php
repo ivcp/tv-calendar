@@ -26,6 +26,7 @@ return function (App $app) {
     );
 
     $app->get('/discover', [ShowController::class, 'discover']);
+    $app->get('/networks', [CalendarController::class, 'networks']);
 
     $app->get('/shows/{showId:[0-9]+}[-{slug}]', [ShowController::class, 'get']);
 

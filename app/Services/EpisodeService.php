@@ -92,6 +92,18 @@ class EpisodeService
                 $parameters[] = implode(',', $genres);
                 $types[] = ParameterType::STRING;
             }
+
+            $networks = $type === ScheduleType::Popular
+                ? $this->calendarPreferencesService->popularNetworksFor($user)
+                : $this->calendarPreferencesService->premieresNetworksFor($user);
+
+            if ($networks !== []) {
+                $sql .= ' AND (s.network_name IN (?) OR s.web_channel_name IN (?))';
+                $parameters[] = $networks;
+                $parameters[] = $networks;
+                $types[] = ArrayParameterType::STRING;
+                $types[] = ArrayParameterType::STRING;
+            }
         }
 
         $sql .= ' ORDER BY e.show_id ASC, e.id ASC';

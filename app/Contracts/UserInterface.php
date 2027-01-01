@@ -33,4 +33,8 @@ interface UserInterface
     public function setPopularGenres(array $popularGenres): self;
     public function getPremieresGenres(): array;
     public function setPremieresGenres(array $premieresGenres): self;
+    public function getPopularNetworks(): array;
+    public function setPopularNetworks(array $popularNetworks): self;
+    public function getPremieresNetworks(): array;
+    public function setPremieresNetworks(array $premieresNetworks): self;
 }

@@ -64,6 +64,24 @@ class CalendarPreferencesService
         return $this->sanitizeGenres($user->getPremieresGenres());
     }
 
+    public function popularNetworksFor(?UserInterface $user): array
+    {
+        if (! $this->canCustomize($user)) {
+            return [];
+        }
+
+        return $this->sanitizeNetworks($user->getPopularNetworks());
+    }
+
+    public function premieresNetworksFor(?UserInterface $user): array
+    {
+        if (! $this->canCustomize($user)) {
+            return [];
+        }
+
+        return $this->sanitizeNetworks($user->getPremieresNetworks());
+    }
+
     public function hasStoredPreferences(?UserInterface $user): bool
     {
         return $user !== null
@@ -72,6 +90,8 @@ class CalendarPreferencesService
                 || $user->getPremieresWeightLevel() !== null
                 || $user->getPopularGenres() !== []
                 || $user->getPremieresGenres() !== []
+                || $user->getPopularNetworks() !== []
+                || $user->getPremieresNetworks() !== []
             );
     }
 
@@ -128,5 +148,27 @@ class CalendarPreferencesService
             $genres,
             static fn(mixed $genre): bool => is_string($genre) && in_array($genre, $allowed, true)
         )));
+    }
+
+    /**
+     * @param array<int, mixed> $networks
+     * @return string[]
+     */
+    private function sanitizeNetworks(array $networks): array
+    {
+        $sanitized = [];
+
+        foreach ($networks as $network) {
+            if (! is_string($network)) {
+                continue;
+            }
+
+            $network = trim($network);
+            if ($network !== '') {
+                $sanitized[] = $network;
+            }
+        }
+
+        return array_values(array_unique($sanitized));
     }
 }

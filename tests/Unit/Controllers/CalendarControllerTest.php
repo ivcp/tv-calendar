@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Controllers;
 
+use App\Config;
 use App\Contracts\RequestValidatorFactoryInterface;
 use App\Controllers\CalendarController;
 use App\Enum\WeightLevel;
@@ -11,6 +12,7 @@ use App\ResponseFormatter;
 use App\Services\CalendarPreferencesService;
 use App\Services\CalendarService;
 use App\Services\RequestService;
+use App\Services\ShowService;
 use DateTimeImmutable;
 use PHPUnit\Framework\TestCase;
 use Slim\Psr7\Factory\ServerRequestFactory;
@@ -77,7 +79,37 @@ class CalendarControllerTest extends TestCase
         $this->assertSame('default', $payload['premieresWeightLevel']);
         $this->assertSame([], $payload['popularGenres']);
         $this->assertSame([], $payload['premieresGenres']);
+        $this->assertSame([], $payload['popularNetworks']);
+        $this->assertSame([], $payload['premieresNetworks']);
         $this->assertFalse($payload['hasSavedCalendarPreferences']);
+    }
+
+    public function testItSearchesNetworksForTheAutocomplete(): void
+    {
+        $showService = $this->createMock(ShowService::class);
+        $showService->expects($this->once())
+            ->method('searchNetworks')
+            ->with('net')
+            ->willReturn(['Netflix']);
+
+        $controller = new CalendarController(
+            $this->createMock(Twig::class),
+            $this->createMock(CalendarService::class),
+            $this->createMock(RequestService::class),
+            new ResponseFormatter(new Config(['json_tags' => JSON_UNESCAPED_SLASHES])),
+            $this->createMock(RequestValidatorFactoryInterface::class),
+            $this->createMock(CalendarPreferencesService::class),
+            $showService,
+        );
+
+        $request = (new ServerRequestFactory())
+            ->createServerRequest('GET', '/networks')
+            ->withQueryParams(['q' => 'net']);
+
+        $response = $controller->networks($request, new Response());
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(['Netflix'], json_decode((string) $response->getBody(), true));
     }
 
     private function month(int $offset): string
@@ -115,6 +147,8 @@ class CalendarControllerTest extends TestCase
         $calendarPreferencesService->method('premieresLevelFor')->willReturn(WeightLevel::Default);
         $calendarPreferencesService->method('popularGenresFor')->willReturn([]);
         $calendarPreferencesService->method('premieresGenresFor')->willReturn([]);
+        $calendarPreferencesService->method('popularNetworksFor')->willReturn([]);
+        $calendarPreferencesService->method('premieresNetworksFor')->willReturn([]);
         $calendarPreferencesService->method('hasStoredPreferences')->willReturn(false);
 
         $controller = new CalendarController(
@@ -124,6 +158,7 @@ class CalendarControllerTest extends TestCase
             $this->createMock(ResponseFormatter::class),
             $this->createMock(RequestValidatorFactoryInterface::class),
             $calendarPreferencesService,
+            $this->createMock(ShowService::class),
         );
 
         $request = (new ServerRequestFactory())

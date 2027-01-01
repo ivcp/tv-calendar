@@ -89,7 +89,7 @@ final class CalendarPreferencesServiceTest extends TestCase
         $this->assertSame(['Comedy'], $service->premieresGenresFor($proUser));
     }
 
-    public function testHasStoredPreferencesIncludesGenres(): void
+    public function testHasStoredPreferencesIncludesGenresAndNetworks(): void
     {
         $service = $this->service();
         $user = $this->user('user@example.com');
@@ -97,6 +97,34 @@ final class CalendarPreferencesServiceTest extends TestCase
 
         $user->setPopularGenres(['Drama']);
         $this->assertTrue($service->hasStoredPreferences($user));
+
+        $otherUser = $this->user('other@example.com');
+        $otherUser->setPremieresNetworks(['Netflix']);
+        $this->assertTrue($service->hasStoredPreferences($otherUser));
+    }
+
+    public function testGuestAndFreeUsersHaveNoNetworkFilters(): void
+    {
+        $service = $this->service();
+        $freeUser = $this->user('free@example.com');
+        $freeUser->setPopularNetworks(['HBO']);
+        $freeUser->setPremieresNetworks(['Netflix']);
+
+        $this->assertSame([], $service->popularNetworksFor(null));
+        $this->assertSame([], $service->premieresNetworksFor(null));
+        $this->assertSame([], $service->popularNetworksFor($freeUser));
+        $this->assertSame([], $service->premieresNetworksFor($freeUser));
+    }
+
+    public function testProUserGetsIndependentSanitizedNetworkFilters(): void
+    {
+        $service = $this->service();
+        $proUser = $this->user('pro@example.com');
+        $proUser->setPopularNetworks([' HBO ', 'HBO', '', '']);
+        $proUser->setPremieresNetworks(['Netflix']);
+
+        $this->assertSame(['HBO'], $service->popularNetworksFor($proUser));
+        $this->assertSame(['Netflix'], $service->premieresNetworksFor($proUser));
     }
 
     private function service(): CalendarPreferencesService

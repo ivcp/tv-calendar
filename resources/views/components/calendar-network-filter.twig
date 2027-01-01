@@ -1,0 +1,85 @@
+<div class="network-filter space-y-2" data-network-filter="{{ tab }}">
+  <h4 class="text-xs font-semibold uppercase tracking-wide text-base-content/60">
+    {{ title }}
+  </h4>
+  <div
+    class="flex flex-wrap gap-1 rounded-md border border-base-content/10 p-2{% if selectedNetworks is empty %} hidden{% endif %}{% if not canCustomizeCalendar %} opacity-60{% endif %}"
+    data-network-selected
+  >
+    {% for network in selectedNetworks %}
+    <label
+      class="badge badge-outline max-w-full cursor-pointer gap-1.5 py-3 text-xs font-normal"
+    >
+      <input
+        type="checkbox"
+        name="{{ tab }}-networks"
+        value="{{ network }}"
+        class="checkbox checkbox-xs"
+        checked
+        {%
+        if
+        not
+        canCustomizeCalendar
+        %}disabled{%
+        endif
+        %}
+      />
+      <span class="max-w-36 truncate">{{ network }}</span>
+    </label>
+    {% endfor %}
+  </div>
+  <p
+    class="text-xs text-base-content/60{% if selectedNetworks is not empty %} hidden{% endif %}"
+    data-network-empty
+  >
+    All networks shown
+  </p>
+  <input
+    type="search"
+    class="input input-bordered input-xs w-full"
+    placeholder="Search networks..."
+    aria-label="Search networks for {{ title|lower }}"
+    data-network-search
+    {%
+    if
+    not
+    canCustomizeCalendar
+    %}disabled{%
+    endif
+    %}
+  />
+  <div
+    class="hidden max-h-40 space-y-1 overflow-y-auto rounded-md border border-base-content/10 p-2{% if not canCustomizeCalendar %} opacity-60{% endif %}"
+    data-network-results
+  ></div>
+  <div class="flex gap-2">
+    <button
+      type="button"
+      class="btn btn-primary btn-xs"
+      data-network-filter-apply
+      {%
+      if
+      not
+      canCustomizeCalendar
+      %}disabled{%
+      endif
+      %}
+    >
+      Apply
+    </button>
+    <button
+      type="button"
+      class="btn btn-ghost btn-xs"
+      data-network-filter-clear
+      {%
+      if
+      not
+      canCustomizeCalendar
+      %}disabled{%
+      endif
+      %}
+    >
+      Clear
+    </button>
+  </div>
+</div>

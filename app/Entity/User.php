@@ -82,6 +82,12 @@ class User implements UserInterface
     #[Column(name: 'premieres_genres', type: Types::JSON, nullable: true)]
     private ?array $premieresGenres = null;
 
+    #[Column(name: 'popular_networks', type: Types::JSON, nullable: true)]
+    private ?array $popularNetworks = null;
+
+    #[Column(name: 'premieres_networks', type: Types::JSON, nullable: true)]
+    private ?array $premieresNetworks = null;
+
 
     #[OneToMany(targetEntity: UserShows::class, mappedBy: 'user', cascade: ['persist'])]
     private Collection $userShows;
@@ -319,6 +325,30 @@ class User implements UserInterface
     public function setPremieresGenres(array $premieresGenres): self
     {
         $this->premieresGenres = $premieresGenres ?: null;
+
+        return $this;
+    }
+
+    public function getPopularNetworks(): array
+    {
+        return $this->popularNetworks ?? [];
+    }
+
+    public function setPopularNetworks(array $popularNetworks): self
+    {
+        $this->popularNetworks = $popularNetworks ?: null;
+
+        return $this;
+    }
+
+    public function getPremieresNetworks(): array
+    {
+        return $this->premieresNetworks ?? [];
+    }
+
+    public function setPremieresNetworks(array $premieresNetworks): self
+    {
+        $this->premieresNetworks = $premieresNetworks ?: null;
 
         return $this;
     }

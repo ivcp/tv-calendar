@@ -52,6 +52,32 @@ class ShowService
     }
 
     /**
+     * @return string[]
+     */
+    public function searchNetworks(string $query, int $limit = 20): array
+    {
+        $conn = $this->entityManager->getConnection();
+        $pattern = '%' . addcslashes($query, '%_\\') . '%';
+
+        $sql = 'SELECT name FROM (
+                    SELECT network_name AS name FROM shows WHERE network_name IS NOT NULL
+                    UNION
+                    SELECT web_channel_name FROM shows WHERE web_channel_name IS NOT NULL
+                ) n
+                WHERE name ILIKE ?
+                ORDER BY name ASC
+                LIMIT ?';
+
+        $result = $conn->executeQuery(
+            $sql,
+            [$pattern, $limit],
+            [ParameterType::STRING, ParameterType::INTEGER]
+        );
+
+        return array_map('strval', $result->fetchFirstColumn());
+    }
+
+    /**
      * Map TVMaze IDs to local show IDs for the cleanup job.
      *
      * Streamed row by row to keep memory flat with the full shows table.

@@ -11,6 +11,7 @@ use App\ResponseFormatter;
 use App\Services\CalendarPreferencesService;
 use App\Services\CalendarService;
 use App\Services\RequestService;
+use App\Services\ShowService;
 use DateTimeImmutable;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -25,6 +26,7 @@ class CalendarController
         private readonly ResponseFormatter $responseFormatter,
         private readonly RequestValidatorFactoryInterface $requestValidatorFactory,
         private readonly CalendarPreferencesService $calendarPreferencesService,
+        private readonly ShowService $showService,
     ) {}
 
     public function index(Request $request, Response $response): Response
@@ -83,9 +85,26 @@ class CalendarController
             'premieresWeightLevel' => $this->calendarPreferencesService->premieresLevelFor($user)->value,
             'popularGenres' => $this->calendarPreferencesService->popularGenresFor($user),
             'premieresGenres' => $this->calendarPreferencesService->premieresGenresFor($user),
+            'popularNetworks' => $this->calendarPreferencesService->popularNetworksFor($user),
+            'premieresNetworks' => $this->calendarPreferencesService->premieresNetworksFor($user),
             'hasSavedCalendarPreferences' => ! $canCustomize
                 && $this->calendarPreferencesService->hasStoredPreferences($user),
         ];
+    }
+
+    public function networks(Request $request, Response $response): Response
+    {
+        $query = trim((string) ($request->getQueryParams()['q'] ?? ''));
+        if (mb_strlen($query) < 2) {
+            return $this->responseFormatter->asJSON($response, 200, []);
+        }
+
+        $query = mb_substr($query, 0, 100);
+        return $this->responseFormatter->asJSON(
+            $response,
+            200,
+            $this->showService->searchNetworks($query)
+        );
     }
 
     /**

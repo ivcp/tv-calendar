@@ -60,6 +60,20 @@ class UserSettingsService
         $this->entityManager->flush();
     }
 
+    public function setPopularNetworks(User $user, array $networks): void
+    {
+        $user->setPopularNetworks($networks);
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+    }
+
+    public function setPremieresNetworks(User $user, array $networks): void
+    {
+        $user->setPremieresNetworks($networks);
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+    }
+
     public function setupNtfyNotifications(User $user, string $notificationsPassword): void
     {
         $topic = $this->generateAndCheckTopic();

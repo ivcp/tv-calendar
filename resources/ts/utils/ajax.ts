@@ -106,6 +106,38 @@ async function setCalendarGenres(
   }
 }
 
+async function setCalendarNetworks(
+  tab: 'popular' | 'premieres',
+  networks: string[],
+): Promise<Result> {
+  try {
+    return await getResult(`/profile`, 'PATCH', {
+      _METHOD: 'PATCH',
+      tab,
+      networks,
+    });
+  } catch (error) {
+    return { error: true, messages: ['something went wrong'] };
+  }
+}
+
+async function searchNetworks(
+  query: string,
+  signal?: AbortSignal,
+): Promise<string[]> {
+  const response = await fetch(
+    `/networks?${new URLSearchParams({ q: query })}`,
+    {
+      signal,
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    },
+  );
+  if (!response.ok) {
+    throw new Error('Network search failed');
+  }
+  return (await response.json()) as string[];
+}
+
 async function enableNtfyNotifications(
   password: string,
   confirmPassword: string,
@@ -346,6 +378,8 @@ export {
   setStartOfWeekSunday,
   setCalendarWeightLevels,
   setCalendarGenres,
+  setCalendarNetworks,
+  searchNetworks,
   enableNtfyNotifications,
   enableDiscordNotifications,
   disableNtfyNotifications,

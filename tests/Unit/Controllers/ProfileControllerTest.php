@@ -233,6 +233,70 @@ class ProfileControllerTest extends TestCase
         $this->assertSame('settings saved', $this->json($response)['msg'] ?? null);
     }
 
+    public function testFreeUserCannotChangeCalendarNetworks(): void
+    {
+        $user = $this->user(verified: true);
+        $this->calendarPreferencesService->method('canCustomize')->willReturn(false);
+        $this->userSettingsService->expects($this->never())->method('setPopularNetworks');
+        $this->userSettingsService->expects($this->never())->method('setPremieresNetworks');
+
+        $response = $this->controller()->updateSettings(
+            $this->request($user, [
+                'tab' => 'popular',
+                'networks' => ['HBO'],
+            ]),
+            new Response()
+        );
+
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame(
+            'Calendar filters are a Pro feature',
+            $this->json($response)['msg'] ?? null
+        );
+    }
+
+    public function testProUserCanChangePopularNetworks(): void
+    {
+        $user = $this->user(verified: true);
+        $this->calendarPreferencesService->method('canCustomize')->willReturn(true);
+        $this->userSettingsService
+            ->expects($this->once())
+            ->method('setPopularNetworks')
+            ->with($user, ['HBO', 'Netflix']);
+
+        $response = $this->controller()->updateSettings(
+            $this->request($user, [
+                'tab' => 'popular',
+                'networks' => ['HBO', 'Netflix'],
+            ]),
+            new Response()
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('settings saved', $this->json($response)['msg'] ?? null);
+    }
+
+    public function testProUserCanChangePremieresNetworks(): void
+    {
+        $user = $this->user(verified: true);
+        $this->calendarPreferencesService->method('canCustomize')->willReturn(true);
+        $this->userSettingsService
+            ->expects($this->once())
+            ->method('setPremieresNetworks')
+            ->with($user, ['Netflix']);
+
+        $response = $this->controller()->updateSettings(
+            $this->request($user, [
+                'tab' => 'premieres',
+                'networks' => ['Netflix'],
+            ]),
+            new Response()
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('settings saved', $this->json($response)['msg'] ?? null);
+    }
+
     private function controller(): ProfileController
     {
         return new ProfileController(

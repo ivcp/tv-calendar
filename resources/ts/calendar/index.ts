@@ -3,6 +3,7 @@ import { isAbortError, setCalendarWeightLevels } from '../utils/ajax';
 import { assertHtmlElement } from '../utils/assertElement';
 import { notification } from '../utils/notification';
 import { initCalendarGenreFilters } from '../utils/calendarGenreFilters';
+import { initCalendarNetworkFilters } from '../utils/calendarNetworkFilters';
 import {
   getLocalShowlist,
   getSchedule,
@@ -241,6 +242,35 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
+  const settingsIndicator = document.getElementById(
+    'calendar-settings-indicator',
+  );
+
+  const updateSettingsIndicator = () => {
+    if (!settingsIndicator) {
+      return;
+    }
+
+    const hasWeightChange = Array.from(
+      document.querySelectorAll<HTMLInputElement>(
+        'input[name="popular-weight-level"]:checked, input[name="premieres-weight-level"]:checked',
+      ),
+    ).some(radio => radio.value !== 'default');
+    const hasGenreFilter =
+      document.querySelector(
+        'input[name="popular-genres"]:checked, input[name="premieres-genres"]:checked',
+      ) !== null;
+    const hasNetworkFilter =
+      document.querySelector(
+        'input[name="popular-networks"]:checked, input[name="premieres-networks"]:checked',
+      ) !== null;
+
+    settingsIndicator.classList.toggle(
+      'hidden',
+      !(hasWeightChange || hasGenreFilter || hasNetworkFilter),
+    );
+  };
+
   const checkedValue = (radios: HTMLInputElement[]) =>
     radios.find(radio => radio.checked)?.value;
 
@@ -289,6 +319,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       savedPopular = popular;
       savedPremieres = premieres;
       setRadiosDisabled(false);
+      updateSettingsIndicator();
       notification(response.messages, 'alert-success');
 
       cache.clear();
@@ -302,12 +333,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  initCalendarGenreFilters(async tab => {
+  const refreshFilteredSchedule = async (
+    tab: 'popular' | 'premieres',
+  ) => {
+    updateSettingsIndicator();
     cache.clear();
     if (currentSchedule === tab) {
       await showSchedule(tab, true);
     }
-  });
+  };
+
+  initCalendarGenreFilters(refreshFilteredSchedule);
+  initCalendarNetworkFilters(refreshFilteredSchedule);
 
   await showSchedule(initialSchedule);
 });

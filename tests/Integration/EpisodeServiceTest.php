@@ -73,6 +73,7 @@ final class EpisodeServiceTest extends TestCase
         $this->highWeightShow->setGenres(['Drama', 'Comedy']);
         $this->atThresholdShow->setGenres(['Action']);
         $this->aboveThresholdShow->setGenres(['Action', 'Thriller']);
+        $this->highWeightShow->setNetworkName('HBO');
 
         // UTC November: inside the month
         $this->episodes['popular-in-start'] = $this->createEpisode(
@@ -493,6 +494,79 @@ final class EpisodeServiceTest extends TestCase
             ],
             $this->getEpisodeNames($episodes)
         );
+    }
+
+    public function testProUserNetworkFiltersMatchNetworkAndWebChannelIndependently(): void
+    {
+        $proUser = $this->createUser('pro@example.com');
+        $proUser->setPopularNetworks(['HBO']);
+        $proUser->setPremieresNetworks(['Netflix']);
+        $this->em->flush();
+
+        $popularEpisodes = $this->episodeService->getEpisodesForMonth(
+            new DateTime('2026-11-01'),
+            'UTC',
+            ScheduleType::Popular,
+            $proUser,
+            []
+        );
+        $premieresEpisodes = $this->episodeService->getEpisodesForMonth(
+            new DateTime('2026-11-01'),
+            'UTC',
+            ScheduleType::Premieres,
+            $proUser,
+            []
+        );
+
+        $this->assertSame(
+            [
+                'Popular Show S01E01',
+                'Popular Show S01E02',
+                'High Weight Show S04E01',
+            ],
+            $this->getEpisodeNames($popularEpisodes)
+        );
+        $this->assertSame(
+            ['Unpopular Show S02E01'],
+            $this->getEpisodeNames($premieresEpisodes)
+        );
+    }
+
+    public function testDowngradedUserNetworkFiltersArePreservedButIgnored(): void
+    {
+        $this->user->setPopularNetworks(['Netflix']);
+        $this->user->setPremieresNetworks(['HBO']);
+        $this->em->flush();
+
+        $popularEpisodes = $this->episodeService->getEpisodesForMonth(
+            new DateTime('2026-11-01'),
+            'UTC',
+            ScheduleType::Popular,
+            $this->user,
+            []
+        );
+        $premieresEpisodes = $this->episodeService->getEpisodesForMonth(
+            new DateTime('2026-11-01'),
+            'UTC',
+            ScheduleType::Premieres,
+            $this->user,
+            []
+        );
+
+        $this->assertSame(
+            [
+                'Popular Show S01E01',
+                'Popular Show S01E02',
+                'High Weight Show S04E01',
+            ],
+            $this->getEpisodeNames($popularEpisodes)
+        );
+        $this->assertContains(
+            'Unpopular Show S02E01',
+            $this->getEpisodeNames($premieresEpisodes)
+        );
+        $this->assertSame(['Netflix'], $this->user->getPopularNetworks());
+        $this->assertSame(['HBO'], $this->user->getPremieresNetworks());
     }
 
     public function testMonthBoundariesFollowTheRequestedTimeZone(): void

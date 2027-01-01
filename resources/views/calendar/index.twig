@@ -7,6 +7,12 @@
 
 {% set page_h1 = current_url() == '/' ? 'Tv Show Calendar for the current month' : 'Tv Show Calendar for ' ~  month|date('F') ~ ' ' ~ month|date('Y') ~'' %}
 
+{% set has_active_calendar_settings = popularWeightLevel != 'default'
+  or premieresWeightLevel != 'default'
+  or popularGenres is not empty
+  or premieresGenres is not empty
+  or popularNetworks is not empty
+  or premieresNetworks is not empty %}
 {% block content %} {% block javascripts %}
 {{ parent() }}
 <script>
@@ -167,7 +173,7 @@
           <button
             type="button"
             id="calendar-settings-btn"
-            class="btn btn-ghost btn-circle h-9 w-9 min-h-0 border border-base-content/20 hover:bg-base-300"
+            class="btn btn-ghost btn-circle relative h-9 w-9 min-h-0 border border-base-content/20 hover:bg-base-300"
             aria-label="Calendar settings"
             aria-haspopup="dialog"
             aria-expanded="false"
@@ -193,6 +199,11 @@
                 d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z"
               />
             </svg>
+            <span
+              id="calendar-settings-indicator"
+              class="pointer-events-none absolute right-1 top-1 size-2 rounded-full bg-base-content ring-2 ring-base-100{% if not has_active_calendar_settings %} hidden{% endif %}"
+              aria-hidden="true"
+            ></span>
           </button>
           <div
             id="calendar-settings-panel"
@@ -205,7 +216,8 @@
               <span class="mb-0.5 badge badge-primary badge-sm">Pro</span>
             </div>
             <p class="mt-1 text-xs text-base-content/70">
-              Choose how many shows appear in the Popular and Premieres tabs.
+              Choose how many shows appear in the
+              <strong>Popular and Premieres</strong> tabs.
             </p>
             {% if not canCustomizeCalendar %}
             <p class="mt-2 text-xs text-base-content/70">
@@ -286,8 +298,9 @@
                 <span class="badge badge-primary badge-sm capitalize font-normal mb-0.5">Pro</span>
               </summary>
               <p class="mt-2 text-xs text-base-content/70">
-                Only show selected genres in Popular and Premieres. Leave empty
-                to show all genres.
+                Only show selected genres in
+                <strong>Popular and Premieres</strong> tabs. Leave empty to show all
+                genres.
               </p>
               {% if not canCustomizeCalendar %}
               <p class="mt-2 text-xs text-base-content/70">
@@ -306,6 +319,54 @@
                   title: 'Premieres genres',
                   tab: 'premieres',
                   selectedGenres: premieresGenres,
+                  canCustomizeCalendar: canCustomizeCalendar
+                } only %}
+              </div>
+            </details>
+            <details class="group mt-3 border-t border-base-content/10 pt-3">
+              <summary
+                class="flex cursor-pointer list-none items-center gap-2 text-xs font-semibold uppercase tracking-wide text-base-content/80 [&::-webkit-details-marker]:hidden"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke-width="2"
+                  stroke="currentColor"
+                  class="size-3 shrink-0 transition-transform group-open:rotate-90"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="m8.25 4.5 7.5 7.5-7.5 7.5"
+                  />
+                </svg>
+                Network filters
+                <span class="badge badge-primary badge-sm capitalize font-normal mb-0.5">Pro</span>
+              </summary>
+              <p class="mt-2 text-xs text-base-content/70">
+                Only show selected networks and streaming services in
+                <strong>Popular and Premieres</strong> tabs. Leave empty to show all
+                networks.
+              </p>
+              {% if not canCustomizeCalendar %}
+              <p class="mt-2 text-xs text-base-content/70">
+                Calendar filters are a Pro feature. Free accounts show all
+                networks.
+              </p>
+              {% endif %}
+              <div class="mt-3 space-y-4">
+                {% include 'components/calendar-network-filter.twig' with {
+                  title: 'Popular networks',
+                  tab: 'popular',
+                  selectedNetworks: popularNetworks,
+                  canCustomizeCalendar: canCustomizeCalendar
+                } only %}
+                {% include 'components/calendar-network-filter.twig' with {
+                  title: 'Premieres networks',
+                  tab: 'premieres',
+                  selectedNetworks: premieresNetworks,
                   canCustomizeCalendar: canCustomizeCalendar
                 } only %}
               </div>
