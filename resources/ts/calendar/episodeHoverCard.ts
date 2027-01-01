@@ -63,7 +63,8 @@ function renderCard(episode: Episode): void {
   }
 
   const metaParts: string[] = [];
-  if (episode.airstamp) {
+  const isStreamingOnly = !episode.networkName && Boolean(episode.webChannelName);
+  if (episode.airstamp && !isStreamingOnly) {
     const airtime = new Date(episode.airstamp).toLocaleString(
       navigator.language,
       {
