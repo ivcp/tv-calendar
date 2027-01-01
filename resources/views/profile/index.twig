@@ -82,6 +82,17 @@
         {% if startOfWeekSunday %}checked{% endif %}
       />
     </div>
+    <div class="hidden lg:flex items-center justify-between gap-4">
+      <label for="hover-details" class="cursor-pointer">
+        Show episode details on hover
+      </label>
+      <input
+        type="checkbox"
+        id="hover-details"
+        class="toggle"
+        {% if showHoverDetails %}checked{% endif %}
+      />
+    </div>
 
     <div class="border-t border-base-300 pt-4 space-y-4">
       <div class="flex items-center gap-2">

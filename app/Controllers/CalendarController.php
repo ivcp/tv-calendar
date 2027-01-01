@@ -80,6 +80,7 @@ class CalendarController
         $canCustomize = $this->calendarPreferencesService->canCustomize($user);
 
         return [
+            'showHoverDetails' => $user?->getShowHoverDetails() ?? false,
             'canCustomizeCalendar' => $canCustomize,
             'popularWeightLevel' => $this->calendarPreferencesService->popularLevelFor($user)->value,
             'premieresWeightLevel' => $this->calendarPreferencesService->premieresLevelFor($user)->value,

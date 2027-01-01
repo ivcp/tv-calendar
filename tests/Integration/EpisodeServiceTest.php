@@ -806,7 +806,7 @@ final class EpisodeServiceTest extends TestCase
         $this->assertSame('HBO', $episode['networkName']);
         $this->assertSame('Max', $episode['webChannelName']);
         $this->assertSame('<p>Popular show summary</p>', $episode['showSummary']);
-        $this->assertNull($episodes[1]['showSummary']);
+        $this->assertSame('<p>Popular show summary</p>', $episodes[1]['showSummary']);
         $this->assertSame(
             (new DateTime('2026-11-01T00:00:00+00:00'))->getTimestamp(),
             (new DateTime($episode['airstamp']))->getTimestamp()

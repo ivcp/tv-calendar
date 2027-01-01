@@ -2,12 +2,17 @@ import { Episode } from '../types';
 import { assertHtmlElement } from '../utils/assertElement';
 import { openEpisodeModal } from '../utils/episodeModal';
 import { getCurrentYearMonth } from './helpers';
+import {
+  bindEpisodeHover,
+  hideEpisodeHoverCard,
+} from './episodeHoverCard';
 
 function populateDates(episodes: Episode[], premieres: boolean = false) {
   const airingTodayContainer = document.getElementById(
     'airing-today-container',
   );
   assertHtmlElement(airingTodayContainer);
+  hideEpisodeHoverCard();
   document.querySelectorAll('.card-body').forEach(e => e.replaceChildren());
   airingTodayContainer.classList.add('hidden');
   airingTodayContainer.querySelector('#airing-today-body')?.replaceChildren();
@@ -108,6 +113,7 @@ function insertEpisode(
 
   btn.append(name, season);
   btn.addEventListener('click', () => openEpisodeModal(episode));
+  bindEpisodeHover(btn, episode);
   el.append(btn);
 }
 

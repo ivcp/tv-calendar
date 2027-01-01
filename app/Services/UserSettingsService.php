@@ -28,6 +28,13 @@ class UserSettingsService
         $this->entityManager->flush();
     }
 
+    public function setShowHoverDetails(User $user, bool $showHoverDetails): void
+    {
+        $user->setShowHoverDetails($showHoverDetails);
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+    }
+
     public function setNotificationTime(User $user, NotificationTime $notificationTime): void
     {
         $user->setNotificationTime($notificationTime);

@@ -20,6 +20,8 @@ interface UserInterface
     public function setVerifiedAt(DateTime $date): self;
     public function setUpdatedAt(DateTime $date): self;
     public function getStartOfWeekSunday(): bool;
+    public function getShowHoverDetails(): bool;
+    public function setShowHoverDetails(bool $showHoverDetails): self;
     public function getNtfyTopic(): ?string;
     public function setNtfyTopic(?string $ntfyTopic): self;
     public function getDiscordWebhookUrl(): ?string;

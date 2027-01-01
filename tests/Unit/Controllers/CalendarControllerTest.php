@@ -74,6 +74,7 @@ class CalendarControllerTest extends TestCase
     {
         $payload = $this->renderMonth($this->month(0));
 
+        $this->assertFalse($payload['showHoverDetails']);
         $this->assertFalse($payload['canCustomizeCalendar']);
         $this->assertSame('default', $payload['popularWeightLevel']);
         $this->assertSame('default', $payload['premieresWeightLevel']);

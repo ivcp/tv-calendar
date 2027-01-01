@@ -2,6 +2,7 @@ import {
   deleteProfile,
   resendEmail,
   setStartOfWeekSunday,
+  setShowHoverDetails,
   setCalendarWeightLevels,
   enableNtfyNotifications,
   disableNtfyNotifications,
@@ -28,6 +29,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   assertHtmlElement(deleteProfileBtn);
   const resendEmailBtn = document.getElementById('email-resend');
   const weekStartCheckbox = document.getElementById('weekstart');
+  const hoverDetailsCheckbox = document.getElementById('hover-details');
   const popularWeightLevelSelect = document.getElementById(
     'popular-weight-level',
   ) as HTMLSelectElement | null;
@@ -142,6 +144,23 @@ document.addEventListener('DOMContentLoaded', async () => {
   premieresWeightLevelSelect?.addEventListener(
     'change',
     updateCalendarWeightLevels,
+  );
+
+  hoverDetailsCheckbox?.addEventListener(
+    'change',
+    async ({ target }) => {
+      const t = target as HTMLInputElement;
+      t.disabled = true;
+      const response = await setShowHoverDetails(t.checked);
+      if (response.error) {
+        t.checked = !t.checked;
+        t.disabled = false;
+        notification(response.messages.flat(), 'alert-error');
+        return;
+      }
+      t.disabled = false;
+      notification(response.messages, 'alert-success');
+    },
   );
 
   notificationTimeSelect?.addEventListener('change', async ({ target }) => {

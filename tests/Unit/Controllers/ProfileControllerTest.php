@@ -361,6 +361,23 @@ class ProfileControllerTest extends TestCase
         $this->assertSame('settings saved', $this->json($response)['msg'] ?? null);
     }
 
+    public function testUserCanToggleShowHoverDetails(): void
+    {
+        $user = $this->user(verified: true);
+        $this->userSettingsService
+            ->expects($this->once())
+            ->method('setShowHoverDetails')
+            ->with($user, true);
+
+        $response = $this->controller()->updateSettings(
+            $this->request($user, ['showHoverDetails' => true]),
+            new Response()
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('settings saved', $this->json($response)['msg'] ?? null);
+    }
+
     private function controller(): ProfileController
     {
         return new ProfileController(

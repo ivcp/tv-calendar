@@ -47,6 +47,9 @@ class User implements UserInterface
     #[Column(name: 'start_of_week_sunday', options: ['default' => false])]
     private bool $startOfWeekSunday;
 
+    #[Column(name: 'show_hover_details', options: ['default' => false])]
+    private bool $showHoverDetails = false;
+
     #[Column(name: 'ntfy_topic', type: Types::STRING, length: 10, nullable: true, unique: true)]
     private ?string $ntfyTopic;
 
@@ -243,6 +246,18 @@ class User implements UserInterface
     public function setStartOfWeekSunday(bool $startOfWeekSunday): self
     {
         $this->startOfWeekSunday = $startOfWeekSunday;
+
+        return $this;
+    }
+
+    public function getShowHoverDetails(): bool
+    {
+        return $this->showHoverDetails;
+    }
+
+    public function setShowHoverDetails(bool $showHoverDetails): self
+    {
+        $this->showHoverDetails = $showHoverDetails;
 
         return $this;
     }

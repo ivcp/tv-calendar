@@ -65,6 +65,17 @@ async function setStartOfWeekSunday(start: boolean): Promise<Result> {
   }
 }
 
+async function setShowHoverDetails(enabled: boolean): Promise<Result> {
+  try {
+    return await getResult(`/profile`, 'PATCH', {
+      _METHOD: 'PATCH',
+      showHoverDetails: enabled,
+    });
+  } catch (error) {
+    return { error: true, messages: ['something went wrong'] };
+  }
+}
+
 async function setNotificationTime(time: string): Promise<Result> {
   try {
     return await getResult(`/profile`, 'PATCH', {
@@ -402,6 +413,7 @@ export {
   resendEmail,
   deleteProfile,
   setStartOfWeekSunday,
+  setShowHoverDetails,
   setCalendarWeightLevels,
   setCalendarGenres,
   setCalendarNetworks,

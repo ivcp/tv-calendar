@@ -1,17 +1,27 @@
 import { Episode, Schedule } from '../types';
-import { isAbortError, setCalendarWeightLevels } from '../utils/ajax';
+import {
+  isAbortError,
+  setCalendarWeightLevels,
+  setShowHoverDetails,
+} from '../utils/ajax';
 import { assertHtmlElement } from '../utils/assertElement';
 import { notification } from '../utils/notification';
 import { initCalendarGenreFilters } from '../utils/calendarGenreFilters';
 import { initCalendarNetworkFilters } from '../utils/calendarNetworkFilters';
 import { initCalendarCountryFilters } from '../utils/calendarCountryFilters';
 import {
+  getLocalHoverDetails,
   getLocalShowlist,
   getSchedule,
+  setLocalHoverDetails,
   setLocalShowList,
   setSchedule,
 } from '../utils/localStorageHelpers';
 import { drawCalendar } from './drawCalendar';
+import {
+  setEpisodeHoverEnabled,
+  setupEpisodeHoverCard,
+} from './episodeHoverCard';
 import { getCurrentYearMonth, getShows, markToday } from './helpers';
 import { populateDates } from './populateDates';
 
@@ -37,6 +47,43 @@ document.addEventListener('DOMContentLoaded', async () => {
   const localShowlist = getLocalShowlist();
   if (user && localShowlist.length > 0) {
     setLocalShowList([]);
+  }
+
+  const calendarHoverDetailsToggle = document.getElementById(
+    'calendar-hover-details',
+  ) as HTMLInputElement | null;
+  setupEpisodeHoverCard();
+  if (calendarHoverDetailsToggle) {
+    if (!user) {
+      calendarHoverDetailsToggle.checked = getLocalHoverDetails();
+    }
+    setEpisodeHoverEnabled(calendarHoverDetailsToggle.checked);
+
+    calendarHoverDetailsToggle.addEventListener('change', async () => {
+      const enabled = calendarHoverDetailsToggle.checked;
+      calendarHoverDetailsToggle.disabled = true;
+
+      if (user) {
+        const response = await setShowHoverDetails(enabled);
+        if (response.error) {
+          calendarHoverDetailsToggle.checked = !enabled;
+          calendarHoverDetailsToggle.disabled = false;
+          notification(response.messages.flat(), 'alert-error');
+          return;
+        }
+        calendarHoverDetailsToggle.disabled = false;
+        setEpisodeHoverEnabled(enabled);
+        notification(response.messages, 'alert-success');
+        return;
+      }
+
+      setLocalHoverDetails(enabled);
+      calendarHoverDetailsToggle.disabled = false;
+      setEpisodeHoverEnabled(enabled);
+      notification(['settings saved'], 'alert-success');
+    });
+  } else {
+    setEpisodeHoverEnabled(false);
   }
 
   let url: string;

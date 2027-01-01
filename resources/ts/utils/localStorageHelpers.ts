@@ -36,6 +36,24 @@ const getSavedTheme = (): boolean | null => {
 const setTheme = (isLight: boolean) =>
   localStorage.setItem('theme-light', JSON.stringify(isLight));
 
+const getLocalHoverDetails = (): boolean => {
+  const saved = window.localStorage.getItem('show-hover-details');
+  if (!saved) {
+    return false;
+  }
+  try {
+    return JSON.parse(saved) === true;
+  } catch {
+    return false;
+  }
+};
+
+const setLocalHoverDetails = (enabled: boolean) =>
+  window.localStorage.setItem(
+    'show-hover-details',
+    JSON.stringify(enabled),
+  );
+
 const getSchedule = (): Schedule | null => {
   const schedule = window.localStorage.getItem('calendar-schedule');
   if (
@@ -69,6 +87,8 @@ export {
   isMakeAccountSeen,
   getSavedTheme,
   setTheme,
+  getLocalHoverDetails,
+  setLocalHoverDetails,
   getSchedule,
   setSchedule,
   setCookieConsent,

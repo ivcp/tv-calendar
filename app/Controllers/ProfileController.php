@@ -19,6 +19,7 @@ use App\RequestValidators\SetCalendarGenresRequestValidator;
 use App\RequestValidators\SetCalendarNetworksRequestValidator;
 use App\RequestValidators\SetCalendarWeightLevelsRequestValidator;
 use App\RequestValidators\SetNotificationTimeRequestValidator;
+use App\RequestValidators\SetShowHoverDetailsRequestValidator;
 use App\RequestValidators\StartOfWeekRequestValidator;
 use App\ResponseFormatter;
 use App\Services\CalendarPreferencesService;
@@ -66,6 +67,7 @@ class ProfileController
                 'ntfyTopic' => $user->getNtfyTopic(),
                 'discordWebhookUrl' => $discordWebhookUrl,
                 'startOfWeekSunday' => $user->getStartOfWeekSunday(),
+                'showHoverDetails' => $user->getShowHoverDetails(),
                 'notificationTime' => $user->getNotificationTime()->value,
                 'canCustomizeCalendar' => $canCustomizeCalendar,
                 'popularWeightLevel' => $this->calendarPreferencesService->popularLevelFor($user)->value,
@@ -100,6 +102,10 @@ class ProfileController
         if (array_key_exists('startOfWeekSunday', $body)) {
             return $this->setStartOfWeek($request, $response);
         };
+
+        if (array_key_exists('showHoverDetails', $body)) {
+            return $this->setShowHoverDetails($request, $response);
+        }
 
         if (array_key_exists('notificationsPassword', $body)) {
             return $this->enableNtfyNotifications($request, $response);
@@ -146,6 +152,17 @@ class ProfileController
         );
         $user = $request->getAttribute('user');
         $this->userSettingsService->setStartOfWeek($user, $data['startOfWeekSunday']);
+
+        return $this->responseFormatter->asJSONMessage($response, 200, 'settings saved');
+    }
+
+    private function setShowHoverDetails(Request $request, Response $response): Response
+    {
+        $data = $this->requestValidatorFactory->make(SetShowHoverDetailsRequestValidator::class)->validate(
+            $request->getParsedBody()
+        );
+        $user = $request->getAttribute('user');
+        $this->userSettingsService->setShowHoverDetails($user, $data['showHoverDetails']);
 
         return $this->responseFormatter->asJSONMessage($response, 200, 'settings saved');
     }
