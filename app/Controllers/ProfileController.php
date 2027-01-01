@@ -17,12 +17,15 @@ use App\RequestValidators\RequestValidatorFactory;
 use App\RequestValidators\SetCalendarCountriesRequestValidator;
 use App\RequestValidators\SetCalendarGenresRequestValidator;
 use App\RequestValidators\SetCalendarNetworksRequestValidator;
+use App\RequestValidators\IcsFeedActionRequestValidator;
 use App\RequestValidators\SetCalendarWeightLevelsRequestValidator;
+use App\RequestValidators\SetIcsNotificationsOnlyRequestValidator;
 use App\RequestValidators\SetNotificationTimeRequestValidator;
 use App\RequestValidators\SetShowHoverDetailsRequestValidator;
 use App\RequestValidators\StartOfWeekRequestValidator;
 use App\ResponseFormatter;
 use App\Services\CalendarPreferencesService;
+use App\Services\IcsFeedService;
 use App\Services\NtfyService;
 use App\Services\RequestService;
 use App\Services\UrlProtectionService;
@@ -45,6 +48,7 @@ class ProfileController
         private readonly Config $config,
         private readonly DiscordNotificationSender $discordNotification,
         private readonly CalendarPreferencesService $calendarPreferencesService,
+        private readonly IcsFeedService $icsFeedService,
     ) {}
     public function index(Request $request, Response $response): Response
     {
@@ -81,6 +85,12 @@ class ProfileController
                 'noCountryValue' => CalendarPreferencesService::NO_COUNTRY,
                 'hasSavedCalendarPreferences' => ! $canCustomizeCalendar
                     && $this->calendarPreferencesService->hasStoredPreferences($user),
+                'canUseIcsFeed' => $this->icsFeedService->canUse($user),
+                'icsFeedUrl' => $this->icsFeedService->getFeedUrl($user),
+                'icsNotificationsOnly' => $user->getIcsNotificationsOnly(),
+                'hasSavedIcsFeed' => $user->getIcsToken() !== null,
+                'icsPastDays' => $this->icsFeedService->pastDays(),
+                'icsFutureDays' => $this->icsFeedService->futureDays(),
             ]
         );
     }
@@ -140,6 +150,14 @@ class ProfileController
 
         if (array_key_exists('tab', $body) && array_key_exists('countries', $body)) {
             return $this->setCalendarCountries($request, $response);
+        }
+
+        if (array_key_exists('icsFeedAction', $body)) {
+            return $this->handleIcsFeedAction($request, $response);
+        }
+
+        if (array_key_exists('icsNotificationsOnly', $body)) {
+            return $this->setIcsNotificationsOnly($request, $response);
         }
 
         return $this->responseFormatter->asJSONErrors($response->withStatus(400), 'bad request');
@@ -314,6 +332,78 @@ class ProfileController
         } else {
             $this->userSettingsService->setPremieresCountries($user, $data['countries']);
         }
+
+        return $this->responseFormatter->asJSONMessage($response, 200, 'settings saved');
+    }
+
+    private function handleIcsFeedAction(Request $request, Response $response): Response
+    {
+        $user = $request->getAttribute('user');
+        if (! $this->icsFeedService->canUse($user)) {
+            return $this->responseFormatter->asJSONMessage(
+                $response,
+                403,
+                'Calendar feed is a Pro feature'
+            );
+        }
+
+        $data = $this->requestValidatorFactory->make(IcsFeedActionRequestValidator::class)->validate(
+            $request->getParsedBody()
+        );
+
+        switch ($data['icsFeedAction']) {
+            case 'generate':
+                if (! $this->isVerified($request)) {
+                    return $this->responseFormatter->asJSONMessage(
+                        $response,
+                        403,
+                        'Please verify your email to use the calendar feed'
+                    );
+                }
+                $this->icsFeedService->generateToken($user);
+                $message = 'calendar feed created';
+                break;
+
+            case 'regenerate':
+                if (! $this->isVerified($request)) {
+                    return $this->responseFormatter->asJSONMessage(
+                        $response,
+                        403,
+                        'Please verify your email to use the calendar feed'
+                    );
+                }
+                $this->icsFeedService->resetToken($user);
+                $message = 'calendar feed link reset';
+                break;
+
+            case 'disable':
+                $this->icsFeedService->disable($user);
+                $message = 'calendar feed disabled';
+                break;
+
+            default:
+                return $this->responseFormatter->asJSONErrors($response->withStatus(400), 'bad request');
+        }
+
+        return $this->responseFormatter->asJSONMessage($response, 200, $message);
+    }
+
+    private function setIcsNotificationsOnly(Request $request, Response $response): Response
+    {
+        $user = $request->getAttribute('user');
+        if (! $this->icsFeedService->canUse($user)) {
+            return $this->responseFormatter->asJSONMessage(
+                $response,
+                403,
+                'Calendar feed is a Pro feature'
+            );
+        }
+
+        $data = $this->requestValidatorFactory->make(SetIcsNotificationsOnlyRequestValidator::class)->validate(
+            $request->getParsedBody()
+        );
+
+        $this->icsFeedService->setNotificationsOnly($user, (bool) $data['icsNotificationsOnly']);
 
         return $this->responseFormatter->asJSONMessage($response, 200, 'settings saved');
     }

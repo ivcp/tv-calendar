@@ -102,6 +102,30 @@ async function setCalendarWeightLevels(
   }
 }
 
+async function setIcsFeedAction(
+  action: 'generate' | 'regenerate' | 'disable',
+): Promise<Result> {
+  try {
+    return await getResult(`/profile`, 'PATCH', {
+      _METHOD: 'PATCH',
+      icsFeedAction: action,
+    });
+  } catch (error) {
+    return { error: true, messages: ['something went wrong'] };
+  }
+}
+
+async function setIcsNotificationsOnly(enabled: boolean): Promise<Result> {
+  try {
+    return await getResult(`/profile`, 'PATCH', {
+      _METHOD: 'PATCH',
+      icsNotificationsOnly: enabled,
+    });
+  } catch (error) {
+    return { error: true, messages: ['something went wrong'] };
+  }
+}
+
 async function setCalendarGenres(
   tab: 'popular' | 'premieres',
   genres: string[],
@@ -415,6 +439,8 @@ export {
   setStartOfWeekSunday,
   setShowHoverDetails,
   setCalendarWeightLevels,
+  setIcsFeedAction,
+  setIcsNotificationsOnly,
   setCalendarGenres,
   setCalendarNetworks,
   setCalendarCountries,

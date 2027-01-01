@@ -4,6 +4,8 @@ import {
   setStartOfWeekSunday,
   setShowHoverDetails,
   setCalendarWeightLevels,
+  setIcsFeedAction,
+  setIcsNotificationsOnly,
   enableNtfyNotifications,
   disableNtfyNotifications,
   setNotificationTime,
@@ -54,6 +56,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   const testNtfyBtn = document.getElementById('test-ntfy');
   const testDiscordBtn = document.getElementById('test-discord-webhook');
   const signOutEverywhereBtn = document.getElementById('sign-out-everywhere');
+  const icsFeedUrlInput = document.getElementById(
+    'ics-feed-url',
+  ) as HTMLInputElement | null;
+  const icsFeedCopyBtn = document.getElementById('ics-feed-copy');
+  const icsFeedGenerateBtn = document.getElementById('ics-feed-generate');
+  const icsFeedResetBtn = document.getElementById('ics-feed-reset');
+  const icsFeedDisableBtn = document.getElementById('ics-feed-disable');
+  const icsNotificationsOnlyToggle = document.getElementById(
+    'ics-notifications-only',
+  ) as HTMLInputElement | null;
 
   const ntfyNotificationsSettingsContent = document.getElementById(
     'ntfy-notifications-settings-content',
@@ -152,6 +164,97 @@ document.addEventListener('DOMContentLoaded', async () => {
       const t = target as HTMLInputElement;
       t.disabled = true;
       const response = await setShowHoverDetails(t.checked);
+      if (response.error) {
+        t.checked = !t.checked;
+        t.disabled = false;
+        notification(response.messages.flat(), 'alert-error');
+        return;
+      }
+      t.disabled = false;
+      notification(response.messages, 'alert-success');
+    },
+  );
+
+  icsFeedCopyBtn?.addEventListener('click', async () => {
+    if (!icsFeedUrlInput) {
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(icsFeedUrlInput.value);
+      notification(['link copied'], 'alert-success');
+    } catch {
+      icsFeedUrlInput.select();
+      notification(['select the link and copy it manually'], 'alert-error');
+    }
+  });
+
+  icsFeedGenerateBtn?.addEventListener('click', async ({ target }) => {
+    const t = target as HTMLButtonElement;
+    t.disabled = true;
+    const response = await setIcsFeedAction('generate');
+    if (response.error) {
+      t.disabled = false;
+      notification(response.messages.flat(), 'alert-error');
+      return;
+    }
+    notification(response.messages, 'alert-success');
+    await new Promise(resolve => setTimeout(resolve, 250));
+    window.location.reload();
+  });
+
+  icsFeedResetBtn?.addEventListener('click', async ({ target }) => {
+    const t = target as HTMLButtonElement;
+    const confirmed = await confirmDialog({
+      title: 'Reset calendar feed link?',
+      message:
+        'Your current calendar feed link will stop working immediately. You will need to add the new link to your calendar app.',
+      confirmLabel: 'Reset link',
+      danger: true,
+    });
+    if (!confirmed) {
+      return;
+    }
+    t.disabled = true;
+    const response = await setIcsFeedAction('regenerate');
+    if (response.error) {
+      t.disabled = false;
+      notification(response.messages.flat(), 'alert-error');
+      return;
+    }
+    notification(response.messages, 'alert-success');
+    await new Promise(resolve => setTimeout(resolve, 250));
+    window.location.reload();
+  });
+
+  icsFeedDisableBtn?.addEventListener('click', async ({ target }) => {
+    const t = target as HTMLButtonElement;
+    const confirmed = await confirmDialog({
+      title: 'Disable calendar feed?',
+      message: 'Your calendar app will stop receiving episodes from the feed.',
+      confirmLabel: 'Disable feed',
+      danger: true,
+    });
+    if (!confirmed) {
+      return;
+    }
+    t.disabled = true;
+    const response = await setIcsFeedAction('disable');
+    if (response.error) {
+      t.disabled = false;
+      notification(response.messages.flat(), 'alert-error');
+      return;
+    }
+    notification(response.messages, 'alert-success');
+    await new Promise(resolve => setTimeout(resolve, 250));
+    window.location.reload();
+  });
+
+  icsNotificationsOnlyToggle?.addEventListener(
+    'change',
+    async ({ target }) => {
+      const t = target as HTMLInputElement;
+      t.disabled = true;
+      const response = await setIcsNotificationsOnly(t.checked);
       if (response.error) {
         t.checked = !t.checked;
         t.disabled = false;

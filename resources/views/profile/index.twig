@@ -333,6 +333,77 @@
         </div>
       </div>
     </details>
+
+    <div class="border-t border-base-300 pt-4 space-y-4" id="ics-feed-section">
+      <div class="flex items-center gap-2">
+        <h3 class="font-semibold">Calendar feed</h3>
+        <span class="mb-0.5 badge badge-primary badge-sm">Pro</span>
+      </div>
+      <p class="text-sm text-base-content/70">
+        Subscribe to your followed shows in Google Calendar, Apple Calendar,
+        Outlook and other calendar apps. The feed includes episodes airing from
+        {{ icsPastDays }} days ago through {{ icsFutureDays }} days ahead.
+      </p>
+      {% if not canUseIcsFeed %}
+      <p class="text-sm text-base-content/70">
+        Calendar feed is a Pro feature. Free accounts cannot subscribe to a
+        personal calendar feed.
+      </p>
+      {% if hasSavedIcsFeed %}
+      <p class="text-sm text-base-content/70">
+        Your saved calendar feed is paused and will resume if you upgrade.
+      </p>
+      {% endif %}
+      <button type="button" class="btn btn-sm btn-outline" disabled>
+        Create calendar feed
+      </button>
+      {% elseif icsFeedUrl %}
+      <div class="flex flex-col gap-2 sm:flex-row">
+        <input
+          type="text"
+          id="ics-feed-url"
+          class="input input-bordered input-sm flex-1 font-mono text-xs"
+          readonly
+          value="{{ icsFeedUrl }}"
+          aria-label="Calendar feed URL"
+        />
+        <button type="button" id="ics-feed-copy" class="btn btn-sm btn-outline">
+          Copy link
+        </button>
+      </div>
+      <p class="text-xs text-base-content/60">
+        In Google Calendar choose "Other calendars" → "From URL" and paste this
+        link. Keep it secret: anyone with the link can see your upcoming shows.
+      </p>
+      <div class="flex items-center justify-between gap-4">
+        <label for="ics-notifications-only" class="cursor-pointer">
+          Only shows with notifications enabled
+        </label>
+        <input
+          type="checkbox"
+          id="ics-notifications-only"
+          class="toggle"
+          {% if icsNotificationsOnly %}checked{% endif %}
+        />
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button type="button" id="ics-feed-reset" class="btn btn-sm btn-outline">
+          Reset link
+        </button>
+        <button
+          type="button"
+          id="ics-feed-disable"
+          class="btn btn-sm btn-outline btn-error"
+        >
+          Disable feed
+        </button>
+      </div>
+      {% else %}
+      <button type="button" id="ics-feed-generate" class="btn btn-sm btn-outline">
+        Create calendar feed
+      </button>
+      {% endif %}
+    </div>
   </section>
 
   <section class="card surface bg-base-200 p-6 space-y-6">

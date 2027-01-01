@@ -116,6 +116,16 @@ return [
     ],
     'webhook_url' => $_ENV['WEBHOOK_URL'] ?? '',
     'url_secret_key' => $_ENV['URL_SECRET_KEY'],
+    'ics' => [
+        'past_days' => 7,
+        'future_days' => 90,
+        'max_events' => 2000,
+        'refresh_interval' => 'PT6H',
+        'rate_limit' => [
+            'limit' => 120,
+            'window' => 3600,
+        ],
+    ],
     'pro' => [
         // Self-hosted/dev switch
         'unlock_all' => (bool) ($_ENV['PRO_UNLOCK_ALL'] ?? false),

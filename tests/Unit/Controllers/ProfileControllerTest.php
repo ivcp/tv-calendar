@@ -15,6 +15,7 @@ use App\Notifications\DiscordNotificationSender;
 use App\RequestValidators\RequestValidatorFactory;
 use App\ResponseFormatter;
 use App\Services\CalendarPreferencesService;
+use App\Services\IcsFeedService;
 use App\Services\NtfyService;
 use App\Services\RequestService;
 use App\Services\UserSettingsService;
@@ -33,12 +34,14 @@ class ProfileControllerTest extends TestCase
     private NtfyService&MockObject $ntfyService;
     private RequestValidatorFactory&MockObject $validatorFactory;
     private CalendarPreferencesService&MockObject $calendarPreferencesService;
+    private IcsFeedService&MockObject $icsFeedService;
 
     protected function setUp(): void
     {
         $this->userSettingsService = $this->createMock(UserSettingsService::class);
         $this->ntfyService = $this->createMock(NtfyService::class);
         $this->calendarPreferencesService = $this->createMock(CalendarPreferencesService::class);
+        $this->icsFeedService = $this->createMock(IcsFeedService::class);
 
         $validator = $this->createMock(RequestValidatorInterface::class);
         $validator->method('validate')->willReturnArgument(0);
@@ -378,6 +381,116 @@ class ProfileControllerTest extends TestCase
         $this->assertSame('settings saved', $this->json($response)['msg'] ?? null);
     }
 
+    public function testFreeUserCannotCreateCalendarFeed(): void
+    {
+        $user = $this->user(verified: true);
+        $this->icsFeedService->method('canUse')->willReturn(false);
+        $this->icsFeedService->expects($this->never())->method('generateToken');
+
+        $response = $this->controller()->updateSettings(
+            $this->request($user, ['icsFeedAction' => 'generate']),
+            new Response()
+        );
+
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame('Calendar feed is a Pro feature', $this->json($response)['msg'] ?? null);
+    }
+
+    public function testUnverifiedProUserCannotCreateCalendarFeed(): void
+    {
+        $user = $this->user(verified: false);
+        $this->icsFeedService->method('canUse')->willReturn(true);
+        $this->icsFeedService->expects($this->never())->method('generateToken');
+
+        $response = $this->controller()->updateSettings(
+            $this->request($user, ['icsFeedAction' => 'generate']),
+            new Response()
+        );
+
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame(
+            'Please verify your email to use the calendar feed',
+            $this->json($response)['msg'] ?? null
+        );
+    }
+
+    public function testProUserCanCreateCalendarFeed(): void
+    {
+        $user = $this->user(verified: true);
+        $this->icsFeedService->method('canUse')->willReturn(true);
+        $this->icsFeedService->expects($this->once())->method('generateToken')->with($user);
+
+        $response = $this->controller()->updateSettings(
+            $this->request($user, ['icsFeedAction' => 'generate']),
+            new Response()
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('calendar feed created', $this->json($response)['msg'] ?? null);
+    }
+
+    public function testProUserCanResetCalendarFeedLink(): void
+    {
+        $user = $this->user(verified: true);
+        $this->icsFeedService->method('canUse')->willReturn(true);
+        $this->icsFeedService->expects($this->once())->method('resetToken')->with($user);
+
+        $response = $this->controller()->updateSettings(
+            $this->request($user, ['icsFeedAction' => 'regenerate']),
+            new Response()
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('calendar feed link reset', $this->json($response)['msg'] ?? null);
+    }
+
+    public function testProUserCanDisableCalendarFeed(): void
+    {
+        $user = $this->user(verified: true);
+        $this->icsFeedService->method('canUse')->willReturn(true);
+        $this->icsFeedService->expects($this->once())->method('disable')->with($user);
+
+        $response = $this->controller()->updateSettings(
+            $this->request($user, ['icsFeedAction' => 'disable']),
+            new Response()
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('calendar feed disabled', $this->json($response)['msg'] ?? null);
+    }
+
+    public function testFreeUserCannotToggleCalendarFeedFilter(): void
+    {
+        $user = $this->user(verified: true);
+        $this->icsFeedService->method('canUse')->willReturn(false);
+        $this->icsFeedService->expects($this->never())->method('setNotificationsOnly');
+
+        $response = $this->controller()->updateSettings(
+            $this->request($user, ['icsNotificationsOnly' => true]),
+            new Response()
+        );
+
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame('Calendar feed is a Pro feature', $this->json($response)['msg'] ?? null);
+    }
+
+    public function testProUserCanToggleCalendarFeedFilter(): void
+    {
+        $user = $this->user(verified: true);
+        $this->icsFeedService->method('canUse')->willReturn(true);
+        $this->icsFeedService->expects($this->once())
+            ->method('setNotificationsOnly')
+            ->with($user, true);
+
+        $response = $this->controller()->updateSettings(
+            $this->request($user, ['icsNotificationsOnly' => true]),
+            new Response()
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('settings saved', $this->json($response)['msg'] ?? null);
+    }
+
     private function controller(): ProfileController
     {
         return new ProfileController(
@@ -392,6 +505,7 @@ class ProfileControllerTest extends TestCase
             new Config(['app_url' => 'https://tv-calendar.test']),
             $this->createMock(DiscordNotificationSender::class),
             $this->calendarPreferencesService,
+            $this->icsFeedService,
         );
     }
 

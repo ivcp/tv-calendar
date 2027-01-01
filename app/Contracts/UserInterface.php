@@ -43,4 +43,8 @@ interface UserInterface
     public function setPopularCountries(array $popularCountries): self;
     public function getPremieresCountries(): array;
     public function setPremieresCountries(array $premieresCountries): self;
+    public function getIcsToken(): ?string;
+    public function setIcsToken(?string $icsToken): self;
+    public function getIcsNotificationsOnly(): bool;
+    public function setIcsNotificationsOnly(bool $icsNotificationsOnly): self;
 }

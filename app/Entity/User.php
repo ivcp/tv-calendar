@@ -97,6 +97,12 @@ class User implements UserInterface
     #[Column(name: 'premieres_countries', type: Types::JSON, nullable: true)]
     private ?array $premieresCountries = null;
 
+    #[Column(name: 'ics_token', type: Types::STRING, length: 64, nullable: true, unique: true)]
+    private ?string $icsToken = null;
+
+    #[Column(name: 'ics_notifications_only', options: ['default' => false])]
+    private bool $icsNotificationsOnly = false;
+
 
     #[OneToMany(targetEntity: UserShows::class, mappedBy: 'user', cascade: ['persist'])]
     private Collection $userShows;
@@ -394,6 +400,30 @@ class User implements UserInterface
     public function setPremieresCountries(array $premieresCountries): self
     {
         $this->premieresCountries = $premieresCountries ?: null;
+
+        return $this;
+    }
+
+    public function getIcsToken(): ?string
+    {
+        return $this->icsToken;
+    }
+
+    public function setIcsToken(?string $icsToken): self
+    {
+        $this->icsToken = $icsToken;
+
+        return $this;
+    }
+
+    public function getIcsNotificationsOnly(): bool
+    {
+        return $this->icsNotificationsOnly;
+    }
+
+    public function setIcsNotificationsOnly(bool $icsNotificationsOnly): self
+    {
+        $this->icsNotificationsOnly = $icsNotificationsOnly;
 
         return $this;
     }

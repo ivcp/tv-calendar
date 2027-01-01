@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Controllers\AboutController;
 use App\Controllers\AuthController;
 use App\Controllers\CalendarController;
+use App\Controllers\IcsController;
 use App\Controllers\PasswordResetController;
 use App\Controllers\ProfileController;
 use App\Controllers\SharedListController;
@@ -33,6 +34,7 @@ return function (App $app) {
 
     $app->get('/search', [ShowController::class, 'search']);
     $app->get('/sitemap.xml', [SitemapController::class, 'generate']);
+    $app->get('/ics/{token:[A-Za-z0-9_-]+}.ics', [IcsController::class, 'feed']);
 
     $app->get('/l/{token:[A-Za-z0-9_-]+}', [SharedListController::class, 'show']);
     $app->post('/l/{token:[A-Za-z0-9_-]+}/import', [SharedListController::class, 'import'])
