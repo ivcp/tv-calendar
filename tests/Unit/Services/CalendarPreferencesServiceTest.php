@@ -101,6 +101,42 @@ final class CalendarPreferencesServiceTest extends TestCase
         $otherUser = $this->user('other@example.com');
         $otherUser->setPremieresNetworks(['Netflix']);
         $this->assertTrue($service->hasStoredPreferences($otherUser));
+
+        $countryUser = $this->user('country@example.com');
+        $countryUser->setPopularCountries(['Japan']);
+        $this->assertTrue($service->hasStoredPreferences($countryUser));
+    }
+
+    public function testGuestAndFreeUsersHaveNoCountryFilters(): void
+    {
+        $service = $this->service();
+        $freeUser = $this->user('free@example.com');
+        $freeUser->setPopularCountries(['United States']);
+        $freeUser->setPremieresCountries(['Japan']);
+
+        $this->assertSame([], $service->popularCountriesFor(null));
+        $this->assertSame([], $service->premieresCountriesFor(null));
+        $this->assertSame([], $service->popularCountriesFor($freeUser));
+        $this->assertSame([], $service->premieresCountriesFor($freeUser));
+    }
+
+    public function testProUserGetsIndependentSanitizedCountryFilters(): void
+    {
+        $service = $this->service();
+        $proUser = $this->user('pro@example.com');
+        $proUser->setPopularCountries([
+            ' United States ',
+            'United States',
+            '',
+            CalendarPreferencesService::NO_COUNTRY,
+        ]);
+        $proUser->setPremieresCountries(['Japan']);
+
+        $this->assertSame(
+            ['United States', CalendarPreferencesService::NO_COUNTRY],
+            $service->popularCountriesFor($proUser)
+        );
+        $this->assertSame(['Japan'], $service->premieresCountriesFor($proUser));
     }
 
     public function testGuestAndFreeUsersHaveNoNetworkFilters(): void

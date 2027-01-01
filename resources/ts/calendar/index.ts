@@ -4,6 +4,7 @@ import { assertHtmlElement } from '../utils/assertElement';
 import { notification } from '../utils/notification';
 import { initCalendarGenreFilters } from '../utils/calendarGenreFilters';
 import { initCalendarNetworkFilters } from '../utils/calendarNetworkFilters';
+import { initCalendarCountryFilters } from '../utils/calendarCountryFilters';
 import {
   getLocalShowlist,
   getSchedule,
@@ -264,10 +265,19 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.querySelector(
         'input[name="popular-networks"]:checked, input[name="premieres-networks"]:checked',
       ) !== null;
+    const hasCountryFilter =
+      document.querySelector(
+        'input[name="popular-countries"]:checked, input[name="premieres-countries"]:checked',
+      ) !== null;
 
     settingsIndicator.classList.toggle(
       'hidden',
-      !(hasWeightChange || hasGenreFilter || hasNetworkFilter),
+      !(
+        hasWeightChange ||
+        hasGenreFilter ||
+        hasNetworkFilter ||
+        hasCountryFilter
+      ),
     );
   };
 
@@ -345,6 +355,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   initCalendarGenreFilters(refreshFilteredSchedule);
   initCalendarNetworkFilters(refreshFilteredSchedule);
+  initCalendarCountryFilters(refreshFilteredSchedule);
 
   await showSchedule(initialSchedule);
 });

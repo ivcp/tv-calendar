@@ -11,6 +11,8 @@ use App\Enum\WeightLevel;
 
 class CalendarPreferencesService
 {
+    public const NO_COUNTRY = '__no_country__';
+
     private const POPULAR_FEWER_OFFSET = 5;
     private const POPULAR_MORE_OFFSET = 10;
     private const PREMIERES_FEWER_OFFSET = 20;
@@ -82,6 +84,24 @@ class CalendarPreferencesService
         return $this->sanitizeNetworks($user->getPremieresNetworks());
     }
 
+    public function popularCountriesFor(?UserInterface $user): array
+    {
+        if (! $this->canCustomize($user)) {
+            return [];
+        }
+
+        return $this->sanitizeCountries($user->getPopularCountries());
+    }
+
+    public function premieresCountriesFor(?UserInterface $user): array
+    {
+        if (! $this->canCustomize($user)) {
+            return [];
+        }
+
+        return $this->sanitizeCountries($user->getPremieresCountries());
+    }
+
     public function hasStoredPreferences(?UserInterface $user): bool
     {
         return $user !== null
@@ -92,6 +112,8 @@ class CalendarPreferencesService
                 || $user->getPremieresGenres() !== []
                 || $user->getPopularNetworks() !== []
                 || $user->getPremieresNetworks() !== []
+                || $user->getPopularCountries() !== []
+                || $user->getPremieresCountries() !== []
             );
     }
 
@@ -166,6 +188,28 @@ class CalendarPreferencesService
             $network = trim($network);
             if ($network !== '') {
                 $sanitized[] = $network;
+            }
+        }
+
+        return array_values(array_unique($sanitized));
+    }
+
+    /**
+     * @param array<int, mixed> $countries
+     * @return string[]
+     */
+    private function sanitizeCountries(array $countries): array
+    {
+        $sanitized = [];
+
+        foreach ($countries as $country) {
+            if (! is_string($country)) {
+                continue;
+            }
+
+            $country = trim($country);
+            if ($country !== '') {
+                $sanitized[] = $country;
             }
         }
 

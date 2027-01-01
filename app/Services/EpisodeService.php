@@ -104,6 +104,37 @@ class EpisodeService
                 $types[] = ArrayParameterType::STRING;
                 $types[] = ArrayParameterType::STRING;
             }
+
+            $countries = $type === ScheduleType::Popular
+                ? $this->calendarPreferencesService->popularCountriesFor($user)
+                : $this->calendarPreferencesService->premieresCountriesFor($user);
+
+            if ($countries !== []) {
+                $includeNoCountry = in_array(
+                    CalendarPreferencesService::NO_COUNTRY,
+                    $countries,
+                    true
+                );
+                $countryNames = array_values(array_diff(
+                    $countries,
+                    [CalendarPreferencesService::NO_COUNTRY]
+                ));
+
+                $clauses = [];
+                if ($countryNames !== []) {
+                    $clauses[] = '(s.network_country IN (?) OR s.web_channel_country IN (?))';
+                    $parameters[] = $countryNames;
+                    $parameters[] = $countryNames;
+                    $types[] = ArrayParameterType::STRING;
+                    $types[] = ArrayParameterType::STRING;
+                }
+                if ($includeNoCountry) {
+                    $clauses[] = "((s.network_country IS NULL OR s.network_country = '') "
+                        . "AND (s.web_channel_country IS NULL OR s.web_channel_country = ''))";
+                }
+
+                $sql .= ' AND (' . implode(' OR ', $clauses) . ')';
+            }
         }
 
         $sql .= ' ORDER BY e.show_id ASC, e.id ASC';

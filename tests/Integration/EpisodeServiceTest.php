@@ -11,6 +11,7 @@ use App\Entity\User;
 use App\Enum\NotificationTime;
 use App\Enum\ScheduleType;
 use App\Enum\WeightLevel;
+use App\Services\CalendarPreferencesService;
 use App\Services\EpisodeService;
 use DateTime;
 use DI\Container;
@@ -74,6 +75,9 @@ final class EpisodeServiceTest extends TestCase
         $this->atThresholdShow->setGenres(['Action']);
         $this->aboveThresholdShow->setGenres(['Action', 'Thriller']);
         $this->highWeightShow->setNetworkName('HBO');
+        $this->popularShow->setNetworkCountry('United States');
+        $this->unpopularShow->setWebChannelCountry('Japan');
+        $this->highWeightShow->setNetworkCountry('United States');
 
         // UTC November: inside the month
         $this->episodes['popular-in-start'] = $this->createEpisode(
@@ -567,6 +571,129 @@ final class EpisodeServiceTest extends TestCase
         );
         $this->assertSame(['Netflix'], $this->user->getPopularNetworks());
         $this->assertSame(['HBO'], $this->user->getPremieresNetworks());
+    }
+
+    public function testProUserCountryFiltersMatchNetworkAndWebChannelCountries(): void
+    {
+        $proUser = $this->createUser('pro@example.com');
+        $proUser->setPopularCountries(['United States']);
+        $proUser->setPremieresCountries(['Japan']);
+        $this->em->flush();
+
+        $popularEpisodes = $this->episodeService->getEpisodesForMonth(
+            new DateTime('2026-11-01'),
+            'UTC',
+            ScheduleType::Popular,
+            $proUser,
+            []
+        );
+        $premieresEpisodes = $this->episodeService->getEpisodesForMonth(
+            new DateTime('2026-11-01'),
+            'UTC',
+            ScheduleType::Premieres,
+            $proUser,
+            []
+        );
+
+        $this->assertSame(
+            [
+                'Popular Show S01E01',
+                'Popular Show S01E02',
+                'High Weight Show S04E01',
+            ],
+            $this->getEpisodeNames($popularEpisodes)
+        );
+        $this->assertSame(
+            ['Unpopular Show S02E01'],
+            $this->getEpisodeNames($premieresEpisodes)
+        );
+    }
+
+    public function testDowngradedUserCountryFiltersArePreservedButIgnored(): void
+    {
+        $this->user->setPopularCountries(['Japan']);
+        $this->user->setPremieresCountries(['United States']);
+        $this->em->flush();
+
+        $popularEpisodes = $this->episodeService->getEpisodesForMonth(
+            new DateTime('2026-11-01'),
+            'UTC',
+            ScheduleType::Popular,
+            $this->user,
+            []
+        );
+        $premieresEpisodes = $this->episodeService->getEpisodesForMonth(
+            new DateTime('2026-11-01'),
+            'UTC',
+            ScheduleType::Premieres,
+            $this->user,
+            []
+        );
+
+        $this->assertSame(
+            [
+                'Popular Show S01E01',
+                'Popular Show S01E02',
+                'High Weight Show S04E01',
+            ],
+            $this->getEpisodeNames($popularEpisodes)
+        );
+        $this->assertContains(
+            'Unpopular Show S02E01',
+            $this->getEpisodeNames($premieresEpisodes)
+        );
+        $this->assertSame(['Japan'], $this->user->getPopularCountries());
+        $this->assertSame(['United States'], $this->user->getPremieresCountries());
+    }
+
+    public function testProUserCountryFilterCanIncludeShowsWithoutCountry(): void
+    {
+        $proUser = $this->createUser('pro@example.com');
+        $proUser->setPremieresCountries([
+            'Japan',
+            CalendarPreferencesService::NO_COUNTRY,
+        ]);
+        $this->em->flush();
+
+        $premieresEpisodes = $this->episodeService->getEpisodesForMonth(
+            new DateTime('2026-11-01'),
+            'UTC',
+            ScheduleType::Premieres,
+            $proUser,
+            []
+        );
+
+        $this->assertSame(
+            [
+                'Unpopular Show S02E01',
+                'Threshold Show S05E01',
+                'Above Threshold Show S06E01',
+            ],
+            $this->getEpisodeNames($premieresEpisodes)
+        );
+    }
+
+    public function testFreeUserNoCountryOptionIsIgnored(): void
+    {
+        $this->user->setPopularCountries([CalendarPreferencesService::NO_COUNTRY]);
+        $this->em->flush();
+
+        $popularEpisodes = $this->episodeService->getEpisodesForMonth(
+            new DateTime('2026-11-01'),
+            'UTC',
+            ScheduleType::Popular,
+            $this->user,
+            []
+        );
+
+        $this->assertSame(
+            [
+                'Popular Show S01E01',
+                'Popular Show S01E02',
+                'High Weight Show S04E01',
+            ],
+            $this->getEpisodeNames($popularEpisodes)
+        );
     }
 
     public function testMonthBoundariesFollowTheRequestedTimeZone(): void

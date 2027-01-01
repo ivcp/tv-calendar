@@ -14,6 +14,7 @@ use App\Notifications\DiscordNotificationSender;
 use App\RequestValidators\EnableDiscordNotificationsRequestValidator;
 use App\RequestValidators\EnableNtfyNotificationsRequestValidator;
 use App\RequestValidators\RequestValidatorFactory;
+use App\RequestValidators\SetCalendarCountriesRequestValidator;
 use App\RequestValidators\SetCalendarGenresRequestValidator;
 use App\RequestValidators\SetCalendarNetworksRequestValidator;
 use App\RequestValidators\SetCalendarWeightLevelsRequestValidator;
@@ -73,6 +74,9 @@ class ProfileController
                 'premieresGenres' => $this->calendarPreferencesService->premieresGenresFor($user),
                 'popularNetworks' => $this->calendarPreferencesService->popularNetworksFor($user),
                 'premieresNetworks' => $this->calendarPreferencesService->premieresNetworksFor($user),
+                'popularCountries' => $this->calendarPreferencesService->popularCountriesFor($user),
+                'premieresCountries' => $this->calendarPreferencesService->premieresCountriesFor($user),
+                'noCountryValue' => CalendarPreferencesService::NO_COUNTRY,
                 'hasSavedCalendarPreferences' => ! $canCustomizeCalendar
                     && $this->calendarPreferencesService->hasStoredPreferences($user),
             ]
@@ -126,6 +130,10 @@ class ProfileController
 
         if (array_key_exists('tab', $body) && array_key_exists('networks', $body)) {
             return $this->setCalendarNetworks($request, $response);
+        }
+
+        if (array_key_exists('tab', $body) && array_key_exists('countries', $body)) {
+            return $this->setCalendarCountries($request, $response);
         }
 
         return $this->responseFormatter->asJSONErrors($response->withStatus(400), 'bad request');
@@ -264,6 +272,30 @@ class ProfileController
             $this->userSettingsService->setPopularNetworks($user, $data['networks']);
         } else {
             $this->userSettingsService->setPremieresNetworks($user, $data['networks']);
+        }
+
+        return $this->responseFormatter->asJSONMessage($response, 200, 'settings saved');
+    }
+
+    private function setCalendarCountries(Request $request, Response $response): Response
+    {
+        $user = $request->getAttribute('user');
+        if (! $this->calendarPreferencesService->canCustomize($user)) {
+            return $this->responseFormatter->asJSONMessage(
+                $response,
+                403,
+                'Calendar filters are a Pro feature'
+            );
+        }
+
+        $data = $this->requestValidatorFactory->make(SetCalendarCountriesRequestValidator::class)->validate(
+            $request->getParsedBody()
+        );
+
+        if ($data['tab'] === 'popular') {
+            $this->userSettingsService->setPopularCountries($user, $data['countries']);
+        } else {
+            $this->userSettingsService->setPremieresCountries($user, $data['countries']);
         }
 
         return $this->responseFormatter->asJSONMessage($response, 200, 'settings saved');

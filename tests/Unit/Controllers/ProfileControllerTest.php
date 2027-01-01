@@ -297,6 +297,70 @@ class ProfileControllerTest extends TestCase
         $this->assertSame('settings saved', $this->json($response)['msg'] ?? null);
     }
 
+    public function testFreeUserCannotChangeCalendarCountries(): void
+    {
+        $user = $this->user(verified: true);
+        $this->calendarPreferencesService->method('canCustomize')->willReturn(false);
+        $this->userSettingsService->expects($this->never())->method('setPopularCountries');
+        $this->userSettingsService->expects($this->never())->method('setPremieresCountries');
+
+        $response = $this->controller()->updateSettings(
+            $this->request($user, [
+                'tab' => 'popular',
+                'countries' => ['United States'],
+            ]),
+            new Response()
+        );
+
+        $this->assertSame(403, $response->getStatusCode());
+        $this->assertSame(
+            'Calendar filters are a Pro feature',
+            $this->json($response)['msg'] ?? null
+        );
+    }
+
+    public function testProUserCanChangePopularCountries(): void
+    {
+        $user = $this->user(verified: true);
+        $this->calendarPreferencesService->method('canCustomize')->willReturn(true);
+        $this->userSettingsService
+            ->expects($this->once())
+            ->method('setPopularCountries')
+            ->with($user, ['United States', 'Japan']);
+
+        $response = $this->controller()->updateSettings(
+            $this->request($user, [
+                'tab' => 'popular',
+                'countries' => ['United States', 'Japan'],
+            ]),
+            new Response()
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('settings saved', $this->json($response)['msg'] ?? null);
+    }
+
+    public function testProUserCanChangePremieresCountries(): void
+    {
+        $user = $this->user(verified: true);
+        $this->calendarPreferencesService->method('canCustomize')->willReturn(true);
+        $this->userSettingsService
+            ->expects($this->once())
+            ->method('setPremieresCountries')
+            ->with($user, ['Japan']);
+
+        $response = $this->controller()->updateSettings(
+            $this->request($user, [
+                'tab' => 'premieres',
+                'countries' => ['Japan'],
+            ]),
+            new Response()
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('settings saved', $this->json($response)['msg'] ?? null);
+    }
+
     private function controller(): ProfileController
     {
         return new ProfileController(

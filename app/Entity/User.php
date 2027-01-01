@@ -88,6 +88,12 @@ class User implements UserInterface
     #[Column(name: 'premieres_networks', type: Types::JSON, nullable: true)]
     private ?array $premieresNetworks = null;
 
+    #[Column(name: 'popular_countries', type: Types::JSON, nullable: true)]
+    private ?array $popularCountries = null;
+
+    #[Column(name: 'premieres_countries', type: Types::JSON, nullable: true)]
+    private ?array $premieresCountries = null;
+
 
     #[OneToMany(targetEntity: UserShows::class, mappedBy: 'user', cascade: ['persist'])]
     private Collection $userShows;
@@ -349,6 +355,30 @@ class User implements UserInterface
     public function setPremieresNetworks(array $premieresNetworks): self
     {
         $this->premieresNetworks = $premieresNetworks ?: null;
+
+        return $this;
+    }
+
+    public function getPopularCountries(): array
+    {
+        return $this->popularCountries ?? [];
+    }
+
+    public function setPopularCountries(array $popularCountries): self
+    {
+        $this->popularCountries = $popularCountries ?: null;
+
+        return $this;
+    }
+
+    public function getPremieresCountries(): array
+    {
+        return $this->premieresCountries ?? [];
+    }
+
+    public function setPremieresCountries(array $premieresCountries): self
+    {
+        $this->premieresCountries = $premieresCountries ?: null;
 
         return $this;
     }

@@ -12,7 +12,9 @@
   or popularGenres is not empty
   or premieresGenres is not empty
   or popularNetworks is not empty
-  or premieresNetworks is not empty %}
+  or premieresNetworks is not empty
+  or popularCountries is not empty
+  or premieresCountries is not empty %}
 {% block content %} {% block javascripts %}
 {{ parent() }}
 <script>
@@ -367,6 +369,59 @@
                   title: 'Premieres networks',
                   tab: 'premieres',
                   selectedNetworks: premieresNetworks,
+                  canCustomizeCalendar: canCustomizeCalendar
+                } only %}
+              </div>
+            </details>
+            <details
+              class="group mt-3 border-t border-base-content/10 pt-3"
+              data-country-filters-details
+            >
+              <summary
+                class="flex cursor-pointer list-none items-center gap-2 text-xs font-semibold uppercase tracking-wide text-base-content/80 [&::-webkit-details-marker]:hidden"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke-width="2"
+                  stroke="currentColor"
+                  class="size-3 shrink-0 transition-transform group-open:rotate-90"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="m8.25 4.5 7.5 7.5-7.5 7.5"
+                  />
+                </svg>
+                Country filters
+                <span class="badge badge-primary badge-sm capitalize font-normal mb-0.5">Pro</span>
+              </summary>
+              <p class="mt-2 text-xs text-base-content/70">
+                Display only shows from selected countries in
+                <strong>Popular and Premieres</strong> tabs. Leave empty to show all
+                countries.
+              </p>
+              {% if not canCustomizeCalendar %}
+              <p class="mt-2 text-xs text-base-content/70">
+                Calendar filters are a Pro feature. Free accounts show all
+                countries.
+              </p>
+              {% endif %}
+              <div class="mt-3 space-y-4">
+                {% include 'components/calendar-country-filter.twig' with {
+                  title: 'Popular countries',
+                  tab: 'popular',
+                  selectedCountries: popularCountries,
+                  noCountryValue: noCountryValue,
+                  canCustomizeCalendar: canCustomizeCalendar
+                } only %}
+                {% include 'components/calendar-country-filter.twig' with {
+                  title: 'Premieres countries',
+                  tab: 'premieres',
+                  selectedCountries: premieresCountries,
+                  noCountryValue: noCountryValue,
                   canCustomizeCalendar: canCustomizeCalendar
                 } only %}
               </div>

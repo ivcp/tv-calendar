@@ -121,6 +121,32 @@ async function setCalendarNetworks(
   }
 }
 
+async function setCalendarCountries(
+  tab: 'popular' | 'premieres',
+  countries: string[],
+): Promise<Result> {
+  try {
+    return await getResult(`/profile`, 'PATCH', {
+      _METHOD: 'PATCH',
+      tab,
+      countries,
+    });
+  } catch (error) {
+    return { error: true, messages: ['something went wrong'] };
+  }
+}
+
+async function fetchCountries(signal?: AbortSignal): Promise<string[]> {
+  const response = await fetch('/countries', {
+    signal,
+    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+  });
+  if (!response.ok) {
+    throw new Error('Country fetch failed');
+  }
+  return (await response.json()) as string[];
+}
+
 async function searchNetworks(
   query: string,
   signal?: AbortSignal,
@@ -379,6 +405,8 @@ export {
   setCalendarWeightLevels,
   setCalendarGenres,
   setCalendarNetworks,
+  setCalendarCountries,
+  fetchCountries,
   searchNetworks,
   enableNtfyNotifications,
   enableDiscordNotifications,

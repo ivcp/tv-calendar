@@ -1,0 +1,88 @@
+<div
+  class="country-filter space-y-2"
+  data-country-filter="{{ tab }}"
+  data-can-customize="{{ canCustomizeCalendar ? 'true' : 'false' }}"
+>
+  <h4 class="text-xs font-semibold uppercase tracking-wide text-base-content/60">
+    {{ title }}
+  </h4>
+  <div class="hidden" data-country-selected-values>
+    {% for country in selectedCountries %}
+    <input type="hidden" value="{{ country }}" />
+    {% endfor %}
+  </div>
+  <div
+    class="max-h-48 space-y-1 overflow-y-auto rounded-md border border-base-content/10 p-2{% if not canCustomizeCalendar %} opacity-60{% endif %}"
+    data-country-options
+  >
+    <p class="text-xs text-base-content/60">Loading countries...</p>
+  </div>
+  <button
+    type="button"
+    class="btn btn-ghost btn-xs hidden w-full justify-between"
+    data-country-load-more
+  >
+    <span data-country-load-more-label>Load more</span>
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      fill="none"
+      viewBox="0 0 24 24"
+      stroke-width="2"
+      stroke="currentColor"
+      class="size-3 shrink-0 transition-transform"
+      data-country-load-more-icon
+      aria-hidden="true"
+    >
+      <path
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        d="m19.5 8.25-7.5 7.5-7.5-7.5"
+      />
+    </svg>
+  </button>
+  <label
+    class="flex cursor-pointer items-center gap-2 text-xs{% if not canCustomizeCalendar %} opacity-60{% endif %}"
+  >
+    <input
+      type="checkbox"
+      name="{{ tab }}-countries"
+      value="{{ noCountryValue }}"
+      class="checkbox checkbox-xs"
+      data-country-no-country
+      {%
+      if
+      noCountryValue
+      in
+      selectedCountries
+      %}checked{%
+      endif
+      %}
+      {%
+      if
+      not
+      canCustomizeCalendar
+      %}disabled{%
+      endif
+      %}
+    />
+    Include shows with no country (streaming services)
+  </label>
+  <div class="flex gap-2">
+    <button
+      type="button"
+      class="btn btn-primary btn-xs"
+      data-country-filter-apply
+      disabled
+    >
+      Apply
+    </button>
+    <button
+      type="button"
+      class="btn btn-ghost btn-xs"
+      data-country-filter-clear
+      disabled
+    >
+      Clear
+    </button>
+  </div>
+</div>

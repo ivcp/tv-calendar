@@ -81,7 +81,36 @@ class CalendarControllerTest extends TestCase
         $this->assertSame([], $payload['premieresGenres']);
         $this->assertSame([], $payload['popularNetworks']);
         $this->assertSame([], $payload['premieresNetworks']);
+        $this->assertSame([], $payload['popularCountries']);
+        $this->assertSame([], $payload['premieresCountries']);
         $this->assertFalse($payload['hasSavedCalendarPreferences']);
+    }
+
+    public function testItReturnsCountriesForTheCountryFilter(): void
+    {
+        $showService = $this->createMock(ShowService::class);
+        $showService->expects($this->once())
+            ->method('getCountries')
+            ->willReturn(['United States', 'Japan']);
+
+        $controller = new CalendarController(
+            $this->createMock(Twig::class),
+            $this->createMock(CalendarService::class),
+            $this->createMock(RequestService::class),
+            new ResponseFormatter(new Config(['json_tags' => JSON_UNESCAPED_SLASHES])),
+            $this->createMock(RequestValidatorFactoryInterface::class),
+            $this->createMock(CalendarPreferencesService::class),
+            $showService,
+        );
+
+        $request = (new ServerRequestFactory())->createServerRequest('GET', '/countries');
+        $response = $controller->countries($request, new Response());
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame(
+            ['United States', 'Japan'],
+            json_decode((string) $response->getBody(), true)
+        );
     }
 
     public function testItSearchesNetworksForTheAutocomplete(): void
@@ -149,6 +178,8 @@ class CalendarControllerTest extends TestCase
         $calendarPreferencesService->method('premieresGenresFor')->willReturn([]);
         $calendarPreferencesService->method('popularNetworksFor')->willReturn([]);
         $calendarPreferencesService->method('premieresNetworksFor')->willReturn([]);
+        $calendarPreferencesService->method('popularCountriesFor')->willReturn([]);
+        $calendarPreferencesService->method('premieresCountriesFor')->willReturn([]);
         $calendarPreferencesService->method('hasStoredPreferences')->willReturn(false);
 
         $controller = new CalendarController(

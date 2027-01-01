@@ -87,6 +87,9 @@ class CalendarController
             'premieresGenres' => $this->calendarPreferencesService->premieresGenresFor($user),
             'popularNetworks' => $this->calendarPreferencesService->popularNetworksFor($user),
             'premieresNetworks' => $this->calendarPreferencesService->premieresNetworksFor($user),
+            'popularCountries' => $this->calendarPreferencesService->popularCountriesFor($user),
+            'premieresCountries' => $this->calendarPreferencesService->premieresCountriesFor($user),
+            'noCountryValue' => CalendarPreferencesService::NO_COUNTRY,
             'hasSavedCalendarPreferences' => ! $canCustomize
                 && $this->calendarPreferencesService->hasStoredPreferences($user),
         ];
@@ -104,6 +107,15 @@ class CalendarController
             $response,
             200,
             $this->showService->searchNetworks($query)
+        );
+    }
+
+    public function countries(Request $request, Response $response): Response
+    {
+        return $this->responseFormatter->asJSON(
+            $response,
+            200,
+            $this->showService->getCountries()
         );
     }
 

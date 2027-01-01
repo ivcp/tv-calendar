@@ -153,6 +153,9 @@ return [
             'GET /networks' => [
                 ['by' => 'ip', 'limit' => 120, 'window' => 60],
             ],
+            'GET /countries' => [
+                ['by' => 'ip', 'limit' => 60, 'window' => 60],
+            ],
             'POST /ntfy-test' => [
                 ['by' => 'user', 'limit' => 1, 'window' => 15],
                 ['by' => 'user', 'limit' => 10, 'window' => 3600],

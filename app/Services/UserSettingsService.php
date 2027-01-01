@@ -74,6 +74,20 @@ class UserSettingsService
         $this->entityManager->flush();
     }
 
+    public function setPopularCountries(User $user, array $countries): void
+    {
+        $user->setPopularCountries($countries);
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+    }
+
+    public function setPremieresCountries(User $user, array $countries): void
+    {
+        $user->setPremieresCountries($countries);
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+    }
+
     public function setupNtfyNotifications(User $user, string $notificationsPassword): void
     {
         $topic = $this->generateAndCheckTopic();

@@ -37,4 +37,8 @@ interface UserInterface
     public function setPopularNetworks(array $popularNetworks): self;
     public function getPremieresNetworks(): array;
     public function setPremieresNetworks(array $premieresNetworks): self;
+    public function getPopularCountries(): array;
+    public function setPopularCountries(array $popularCountries): self;
+    public function getPremieresCountries(): array;
+    public function setPremieresCountries(array $premieresCountries): self;
 }

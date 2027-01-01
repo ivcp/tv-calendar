@@ -78,6 +78,26 @@ class ShowService
     }
 
     /**
+     * @return string[]
+     */
+    public function getCountries(): array
+    {
+        $conn = $this->entityManager->getConnection();
+
+        $sql = 'SELECT name FROM (
+                    SELECT network_country AS name, id FROM shows
+                    WHERE network_country IS NOT NULL AND network_country <> \'\'
+                    UNION ALL
+                    SELECT web_channel_country AS name, id FROM shows
+                    WHERE web_channel_country IS NOT NULL AND web_channel_country <> \'\'
+                ) c
+                GROUP BY name
+                ORDER BY COUNT(DISTINCT id) DESC, name ASC';
+
+        return array_map('strval', $conn->executeQuery($sql)->fetchFirstColumn());
+    }
+
+    /**
      * Map TVMaze IDs to local show IDs for the cleanup job.
      *
      * Streamed row by row to keep memory flat with the full shows table.
