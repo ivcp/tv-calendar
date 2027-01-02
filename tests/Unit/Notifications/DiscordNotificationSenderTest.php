@@ -7,12 +7,15 @@ namespace Tests\Unit\Notifications;
 use App\Config;
 use App\DataObjects\NotificationMessage;
 use App\Exception\NotificationFailedException;
+use App\Exception\RetryableNotificationException;
 use App\Notifications\DiscordNotificationSender;
 use App\Services\UrlProtectionService;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
+use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use PHPUnit\Framework\TestCase;
 
@@ -30,7 +33,10 @@ class DiscordNotificationSenderTest extends TestCase
         $stack = HandlerStack::create(new MockHandler($responses));
         $stack->push(Middleware::history($this->history));
 
-        $config = new Config(['url_secret_key' => 'secret']);
+        $config = new Config([
+            'url_secret_key' => 'secret',
+            'notifications' => ['http_timeout_seconds' => 10.0],
+        ]);
 
         return new DiscordNotificationSender(new Client(['handler' => $stack]), $config);
     }
@@ -54,6 +60,8 @@ class DiscordNotificationSenderTest extends TestCase
         $this->assertCount(1, $this->history);
         $this->assertSame(self::VALID_URL, (string) $this->history[0]['request']->getUri());
         $this->assertFalse($this->history[0]['options']['allow_redirects']);
+        $this->assertFalse($this->history[0]['options']['http_errors']);
+        $this->assertSame(10.0, $this->history[0]['options']['timeout']);
     }
 
     public function testRefusesToSendToAnUntrustedUrl(): void
@@ -87,5 +95,63 @@ class DiscordNotificationSenderTest extends TestCase
             restore_error_handler();
             $this->assertCount(0, $this->history);
         }
+    }
+
+    public function testClassifiesRateLimitUsingTheRetryAfterHeader(): void
+    {
+        $sender = $this->makeSender([
+            new Response(429, ['Retry-After' => '5'], '{"retry_after": 1.5}'),
+        ]);
+
+        try {
+            $sender->send($this->message(self::VALID_URL));
+            $this->fail('Expected RetryableNotificationException');
+        } catch (RetryableNotificationException $e) {
+            $this->assertSame(5, $e->retryAfterSeconds);
+        }
+    }
+
+    public function testClassifiesRateLimitUsingTheJsonRetryAfterBody(): void
+    {
+        $sender = $this->makeSender([
+            new Response(429, [], '{"message":"You are being rate limited.","retry_after":2.7}'),
+        ]);
+
+        try {
+            $sender->send($this->message(self::VALID_URL));
+            $this->fail('Expected RetryableNotificationException');
+        } catch (RetryableNotificationException $e) {
+            $this->assertSame(3, $e->retryAfterSeconds);
+        }
+    }
+
+    public function testClassifiesServerErrorsAsRetryable(): void
+    {
+        $sender = $this->makeSender([new Response(500)]);
+
+        $this->expectException(RetryableNotificationException::class);
+        $sender->send($this->message(self::VALID_URL));
+    }
+
+    public function testClassifiesClientErrorsAsPermanent(): void
+    {
+        $sender = $this->makeSender([new Response(404)]);
+
+        try {
+            $sender->send($this->message(self::VALID_URL));
+            $this->fail('Expected NotificationFailedException');
+        } catch (NotificationFailedException $e) {
+            $this->assertNotInstanceOf(RetryableNotificationException::class, $e);
+        }
+    }
+
+    public function testClassifiesConnectionErrorsAsRetryable(): void
+    {
+        $sender = $this->makeSender([
+            new ConnectException('Connection timed out', new Request('POST', self::VALID_URL)),
+        ]);
+
+        $this->expectException(RetryableNotificationException::class);
+        $sender->send($this->message(self::VALID_URL));
     }
 }

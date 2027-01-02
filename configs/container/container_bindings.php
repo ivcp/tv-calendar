@@ -13,6 +13,7 @@ use App\Contracts\UserProviderServiceInterface;
 use App\DataObjects\SessionConfig;
 use App\Enum\AppEnvironment;
 use App\Enum\SameSite;
+use App\Notifications\DiscordNotificationSender;
 use App\RememberMe;
 use App\RequestValidators\RequestValidatorFactory;
 use App\Services\CloudflareCacheService;
@@ -135,6 +136,18 @@ return [
             'timeout'  => $config->get('client.timeout', 3.0),
             'handler' => $stack
         ]);
+    },
+    'notifications.http_client' => function (Config $config) {
+        return new Client([
+            'timeout' => (float) $config->get('notifications.http_timeout_seconds', 10.0),
+            'handler' => HandlerStack::create(new CurlHandler()),
+        ]);
+    },
+    DiscordNotificationSender::class => function (ContainerInterface $container) {
+        return new DiscordNotificationSender(
+            $container->get('notifications.http_client'),
+            $container->get(Config::class)
+        );
     },
     TvMazeService::class => function (ContainerInterface $container) {
         $config = $container->get(Config::class);

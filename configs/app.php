@@ -116,6 +116,21 @@ return [
     ],
     'webhook_url' => $_ENV['WEBHOOK_URL'] ?? '',
     'url_secret_key' => $_ENV['URL_SECRET_KEY'],
+    'notifications' => [
+        'http_timeout_seconds' => 10.0,
+        'worker' => [
+            'batch_size' => 50,
+            'max_attempts' => 5,
+            'claim_timeout_seconds' => 300,
+            'run_budget_seconds' => 50,
+            'base_backoff_seconds' => 30,
+            'max_backoff_seconds' => 300,
+        ],
+        'retention' => [
+            'sent_days' => 1,
+            'dead_days' => 7,
+        ],
+    ],
     'ics' => [
         'past_days' => 7,
         'future_days' => 90,
