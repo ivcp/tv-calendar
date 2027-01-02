@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Config;
 use App\DataObjects\NotificationMessage;
 use App\Entity\Notification;
+use App\Enum\NotificationStatus;
 use App\Exception\NotificationFailedException;
 use App\Notifications\DiscordNotificationSender;
 use DateTime;
@@ -37,8 +38,12 @@ class NotificationSendingService
         $notifications = $this->entityManager->getRepository(Notification::class)->findAll();
 
         foreach ($notifications as $notification) {
-            if ($notification->getProcessedStatus()) {
+            if ($notification->getStatus() === NotificationStatus::SENT) {
                 $this->entityManager->remove($notification);
+                continue;
+            }
+
+            if ($notification->getStatus() !== NotificationStatus::PENDING) {
                 continue;
             }
 
@@ -61,7 +66,7 @@ class NotificationSendingService
                     continue;
                 }
 
-                $notification->setProcessedStatus(true);
+                $notification->setStatus(NotificationStatus::SENT);
                 $this->entityManager->persist($notification);
             }
         }

@@ -6,6 +6,8 @@ namespace App\Notifications;
 
 use App\DataObjects\NotificationMessage;
 use App\Entity\Notification;
+use App\Enum\NotificationChannel;
+use App\Enum\NotificationStatus;
 use DateTime;
 use Doctrine\ORM\EntityManager;
 use SplObserver;
@@ -28,8 +30,10 @@ class DiscordNotificationScheduler implements SplObserver
 
         $notification = new Notification();
         $notification->setContent((array) $this->content);
+        $notification->setChannel(NotificationChannel::DISCORD);
         $notification->setScheduledTime($date);
-        $notification->setProcessedStatus(false);
+        $notification->setStatus(NotificationStatus::PENDING);
+        $notification->setNextAttemptAt(clone $date);
 
         $this->entityManager->persist($notification);
         $this->entityManager->flush();
