@@ -64,6 +64,16 @@ class DiscordNotificationSenderTest extends TestCase
         $this->assertSame(10.0, $this->history[0]['options']['timeout']);
     }
 
+    public function testSendAsyncResolvesAfterSuccessfulResponse(): void
+    {
+        $sender = $this->makeSender([new Response(204)]);
+
+        $sender->sendAsync($this->message(self::VALID_URL))->wait();
+
+        $this->assertCount(1, $this->history);
+        $this->assertSame(self::VALID_URL, (string) $this->history[0]['request']->getUri());
+    }
+
     public function testRefusesToSendToAnUntrustedUrl(): void
     {
         $sender = $this->makeSender([]);

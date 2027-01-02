@@ -120,6 +120,7 @@ return [
         'http_timeout_seconds' => 10.0,
         'worker' => [
             'batch_size' => 50,
+            'concurrency' => 5,
             'max_attempts' => 5,
             'claim_timeout_seconds' => 300,
             'run_budget_seconds' => 50,

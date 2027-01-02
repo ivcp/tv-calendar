@@ -12,8 +12,10 @@ use App\Contracts\SessionInterface;
 use App\Contracts\UserProviderServiceInterface;
 use App\DataObjects\SessionConfig;
 use App\Enum\AppEnvironment;
+use App\Enum\NotificationChannel;
 use App\Enum\SameSite;
 use App\Notifications\DiscordNotificationSender;
+use App\Notifications\NotificationSenderRegistry;
 use App\RememberMe;
 use App\RequestValidators\RequestValidatorFactory;
 use App\Services\CloudflareCacheService;
@@ -148,6 +150,11 @@ return [
             $container->get('notifications.http_client'),
             $container->get(Config::class)
         );
+    },
+    NotificationSenderRegistry::class => function (ContainerInterface $container) {
+        return new NotificationSenderRegistry([
+            NotificationChannel::DISCORD->value => $container->get(DiscordNotificationSender::class),
+        ]);
     },
     TvMazeService::class => function (ContainerInterface $container) {
         $config = $container->get(Config::class);

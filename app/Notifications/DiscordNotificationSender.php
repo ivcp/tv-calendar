@@ -12,6 +12,7 @@ use App\Services\DiscordWebhookUrlValidator;
 use App\Services\UrlProtectionService;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Promise\PromiseInterface;
 use Psr\Http\Message\ResponseInterface;
 
 class DiscordNotificationSender implements NotificationSenderInterface
@@ -24,6 +25,11 @@ class DiscordNotificationSender implements NotificationSenderInterface
     ) {}
 
     public function send(NotificationMessage $content): void
+    {
+        $this->sendAsync($content)->wait();
+    }
+
+    public function sendAsync(NotificationMessage $content): PromiseInterface
     {
         $urlProtectionService = new UrlProtectionService($this->config->get('url_secret_key'));
         $url = $urlProtectionService->decrypt($content->address);
@@ -39,22 +45,36 @@ class DiscordNotificationSender implements NotificationSenderInterface
         $content->showLink
         MESSAGE;
 
-        try {
-            $response = $this->client->post($url, [
-                'headers' => ['Content-Type' => 'application/json'],
-                'body' => json_encode(['content' => $message]),
-                'allow_redirects' => false,
-                'http_errors' => false,
-                'timeout' => (float) $this->config->get('notifications.http_timeout_seconds', 10.0),
-            ]);
-        } catch (GuzzleException $e) {
-            throw new RetryableNotificationException(
-                'Failed sending discord webhook: ' . $e->getMessage(),
-                null,
-                $e
-            );
-        }
+        return $this->client->postAsync($url, [
+            'headers' => ['Content-Type' => 'application/json'],
+            'body' => json_encode(['content' => $message]),
+            'allow_redirects' => false,
+            'http_errors' => false,
+            'timeout' => (float) $this->config->get('notifications.http_timeout_seconds', 10.0),
+        ])->then(
+            function (ResponseInterface $response): void {
+                $this->checkResponse($response);
+            },
+            function (mixed $reason): never {
+                if ($reason instanceof NotificationFailedException) {
+                    throw $reason;
+                }
 
+                $message = $reason instanceof \Throwable
+                    ? $reason->getMessage()
+                    : 'unknown transport error';
+
+                throw new RetryableNotificationException(
+                    'Failed sending discord webhook: ' . $message,
+                    null,
+                    $reason instanceof \Throwable ? $reason : null
+                );
+            }
+        );
+    }
+
+    private function checkResponse(ResponseInterface $response): void
+    {
         $status = $response->getStatusCode();
 
         if ($status === 204) {

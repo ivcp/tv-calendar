@@ -6,13 +6,14 @@ namespace App\Services;
 
 use App\Config;
 use App\DataObjects\ClaimedNotification;
-use App\Enum\NotificationChannel;
 use App\Exception\NotificationFailedException;
 use App\Exception\RetryableNotificationException;
-use App\Notifications\DiscordNotificationSender;
+use App\Notifications\NotificationSenderRegistry;
 use DateTime;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityManager;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\EachPromise;
 use Throwable;
 
 class NotificationSendingService
@@ -29,7 +30,7 @@ class NotificationSendingService
     public function __construct(
         private readonly EntityManager $entityManager,
         private readonly NotificationQueue $notificationQueue,
-        private readonly DiscordNotificationSender $discordNotificationSender,
+        private readonly NotificationSenderRegistry $senderRegistry,
         private readonly WebhookService $webhookService,
         private readonly Config $config
     ) {}
@@ -46,6 +47,7 @@ class NotificationSendingService
             $maxAttempts = max(1, (int) $this->config->get('notifications.worker.max_attempts', 5));
             $claimTimeout = max(1, (int) $this->config->get('notifications.worker.claim_timeout_seconds', 300));
             $batchSize = max(1, (int) $this->config->get('notifications.worker.batch_size', 50));
+            $concurrency = max(1, (int) $this->config->get('notifications.worker.concurrency', 5));
             $runBudget = max(1, (int) $this->config->get('notifications.worker.run_budget_seconds', 50));
             $baseBackoff = max(1, (int) $this->config->get('notifications.worker.base_backoff_seconds', 30));
             $maxBackoff = max($baseBackoff, (int) $this->config->get('notifications.worker.max_backoff_seconds', 300));
@@ -65,9 +67,7 @@ class NotificationSendingService
                     break;
                 }
 
-                foreach ($batch as $notification) {
-                    $this->process($notification, $maxAttempts, $baseBackoff, $maxBackoff);
-                }
+                $this->processBatch($batch, $concurrency, $maxAttempts, $baseBackoff, $maxBackoff);
             } while (microtime(true) < $deadline);
 
             $pending = $this->notificationQueue->countPending();
@@ -104,63 +104,110 @@ class NotificationSendingService
         }
     }
 
-    private function process(
-        ClaimedNotification $notification,
+    /**
+     * @param ClaimedNotification[] $batch
+     */
+    private function processBatch(
+        array $batch,
+        int $concurrency,
         int $maxAttempts,
         int $baseBackoff,
         int $maxBackoff
     ): void {
-        $this->claimed += 1;
+        $notificationsById = [];
 
-        try {
-            $this->send($notification);
-        } catch (RetryableNotificationException $e) {
+        foreach ($batch as $notification) {
+            $notificationsById[$notification->id] = $notification;
+        }
+
+        $this->claimed += count($batch);
+
+        $promises = (function () use ($batch) {
+            foreach ($batch as $notification) {
+                try {
+                    $promise = $this->senderRegistry
+                        ->get($notification->channel)
+                        ->sendAsync($notification->content);
+                } catch (Throwable $e) {
+                    $promise = Create::rejectionFor($e);
+                }
+
+                yield $notification->id => $promise;
+            }
+        })();
+
+        $each = new EachPromise($promises, [
+            'concurrency' => $concurrency,
+            'fulfilled' => function (mixed $value, int|string $id) use ($notificationsById): void {
+                $notification = $notificationsById[(int) $id];
+                $this->notificationQueue->markSent($notification->id);
+                $this->sent += 1;
+            },
+            'rejected' => function (
+                mixed $reason,
+                int|string $id
+            ) use ($notificationsById, $maxAttempts, $baseBackoff, $maxBackoff): void {
+                $notification = $notificationsById[(int) $id];
+                $this->handleFailure($notification, $reason, $maxAttempts, $baseBackoff, $maxBackoff);
+            },
+        ]);
+
+        $each->promise()->wait();
+    }
+
+    private function handleFailure(
+        ClaimedNotification $notification,
+        mixed $reason,
+        int $maxAttempts,
+        int $baseBackoff,
+        int $maxBackoff
+    ): void {
+        if (! $reason instanceof Throwable) {
+            $reason = new NotificationFailedException(
+                'Unsupported notification failure: ' .
+                (is_string($reason) ? $reason : get_debug_type($reason))
+            );
+        }
+
+        if ($reason instanceof RetryableNotificationException) {
             $this->errors += 1;
-            $this->logFailure('Retryable', $notification, $e->getMessage());
+            $this->logFailure('Retryable', $notification, $reason->getMessage());
 
             if ($notification->attempts >= $maxAttempts) {
-                $this->notificationQueue->markDead($notification->id, $e->getMessage());
+                $this->notificationQueue->markDead($notification->id, $reason->getMessage());
                 $this->dead += 1;
                 return;
             }
 
-            $delay = $this->retryDelay($e->retryAfterSeconds, $notification->attempts, $baseBackoff, $maxBackoff);
+            $delay = $this->retryDelay(
+                $reason->retryAfterSeconds,
+                $notification->attempts,
+                $baseBackoff,
+                $maxBackoff
+            );
             $nextAttemptAt = new DateTime(sprintf('+%d seconds', $delay));
 
             $this->notificationQueue->scheduleRetry(
                 $notification->id,
                 $nextAttemptAt,
-                $e->getMessage()
+                $reason->getMessage()
             );
             $this->retried += 1;
             return;
-        } catch (NotificationFailedException $e) {
+        }
+
+        if ($reason instanceof NotificationFailedException) {
             $this->errors += 1;
             $this->dead += 1;
-            $this->logFailure('Permanent', $notification, $e->getMessage());
-            $this->notificationQueue->markDead($notification->id, $e->getMessage());
-            return;
-        } catch (Throwable $e) {
-            $this->errors += 1;
-            $this->dead += 1;
-            $this->logFailure('Unexpected', $notification, $e->getMessage());
-            $this->notificationQueue->markDead($notification->id, $e->getMessage());
+            $this->logFailure('Permanent', $notification, $reason->getMessage());
+            $this->notificationQueue->markDead($notification->id, $reason->getMessage());
             return;
         }
 
-        $this->notificationQueue->markSent($notification->id);
-        $this->sent += 1;
-    }
-
-    private function send(ClaimedNotification $notification): void
-    {
-        if ($notification->channel !== NotificationChannel::DISCORD) {
-            throw new NotificationFailedException(
-                'Unsupported notification channel: ' . $notification->channel->value
-            );
-        }
-
-        $this->discordNotificationSender->send($notification->content);
+        $this->errors += 1;
+        $this->dead += 1;
+        $this->logFailure('Unexpected', $notification, $reason->getMessage());
+        $this->notificationQueue->markDead($notification->id, $reason->getMessage());
     }
 
     private function retryDelay(

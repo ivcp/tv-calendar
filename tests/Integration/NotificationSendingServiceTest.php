@@ -11,12 +11,17 @@ use App\Enum\NotificationChannel;
 use App\Exception\NotificationFailedException;
 use App\Exception\RetryableNotificationException;
 use App\Notifications\DiscordNotificationSender;
+use App\Notifications\NotificationSenderInterface;
+use App\Notifications\NotificationSenderRegistry;
 use App\Services\NotificationQueue;
 use App\Services\NotificationSendingService;
 use App\Services\WebhookService;
 use DI\Container;
 use Doctrine\DBAL\Connection;
 use Doctrine\ORM\EntityManager;
+use GuzzleHttp\Promise\Create;
+use GuzzleHttp\Promise\Promise;
+use GuzzleHttp\Promise\PromiseInterface;
 use PHPUnit\Framework\TestCase;
 
 final class NotificationSendingServiceTest extends TestCase
@@ -48,13 +53,14 @@ final class NotificationSendingServiceTest extends TestCase
         $id = $this->enqueue(time() - 60);
         $sender = $this->createMock(DiscordNotificationSender::class);
         $sender->expects($this->once())
-            ->method('send')
+            ->method('sendAsync')
             ->with($this->callback(
                 fn (NotificationMessage $message): bool => $message->address === 'address-1'
                     && $message->title === 'title'
                     && $message->message === 'message'
                     && $message->showLink === 'https://example.com/shows/1'
-            ));
+            ))
+            ->willReturn(Create::promiseFor(null));
 
         $this->makeService($sender)->run();
 
@@ -69,7 +75,7 @@ final class NotificationSendingServiceTest extends TestCase
     {
         $id = $this->enqueue(time() - 3600);
         $sender = $this->createMock(DiscordNotificationSender::class);
-        $sender->expects($this->once())->method('send');
+        $sender->expects($this->once())->method('sendAsync')->willReturn(Create::promiseFor(null));
 
         $this->makeService($sender)->run();
 
@@ -80,7 +86,7 @@ final class NotificationSendingServiceTest extends TestCase
     {
         $id = $this->enqueue(time() + 3600);
         $sender = $this->createMock(DiscordNotificationSender::class);
-        $sender->expects($this->never())->method('send');
+        $sender->expects($this->never())->method('sendAsync');
 
         $this->makeService($sender)->run();
 
@@ -93,8 +99,8 @@ final class NotificationSendingServiceTest extends TestCase
     {
         $id = $this->enqueue(time() - 60);
         $sender = $this->createMock(DiscordNotificationSender::class);
-        $sender->method('send')
-            ->willThrowException(new RetryableNotificationException('rate limited', 120));
+        $sender->method('sendAsync')
+            ->willReturn(Create::rejectionFor(new RetryableNotificationException('rate limited', 120)));
 
         $this->makeService($sender)->run();
 
@@ -115,8 +121,8 @@ final class NotificationSendingServiceTest extends TestCase
     {
         $id = $this->enqueue(time() - 60);
         $sender = $this->createMock(DiscordNotificationSender::class);
-        $sender->method('send')
-            ->willThrowException(new RetryableNotificationException('server error'));
+        $sender->method('sendAsync')
+            ->willReturn(Create::rejectionFor(new RetryableNotificationException('server error')));
 
         $this->makeService($sender)->run();
 
@@ -136,8 +142,8 @@ final class NotificationSendingServiceTest extends TestCase
         $secondId = $this->enqueue(time() - 60, 'address-2');
         $sender = $this->createMock(DiscordNotificationSender::class);
         $sender->expects($this->exactly(2))
-            ->method('send')
-            ->willThrowException(new NotificationFailedException('invalid webhook'));
+            ->method('sendAsync')
+            ->willReturn(Create::rejectionFor(new NotificationFailedException('invalid webhook')));
 
         $webhook = $this->createMock(WebhookService::class);
         $webhook->expects($this->once())->method('send');
@@ -157,8 +163,8 @@ final class NotificationSendingServiceTest extends TestCase
         $id = $this->enqueue(time() - 60);
         $this->connection->executeStatement('UPDATE notifications SET attempts = 4 WHERE id = ?', [$id]);
         $sender = $this->createMock(DiscordNotificationSender::class);
-        $sender->method('send')
-            ->willThrowException(new RetryableNotificationException('still failing'));
+        $sender->method('sendAsync')
+            ->willReturn(Create::rejectionFor(new RetryableNotificationException('still failing')));
 
         $this->makeService($sender)->run();
 
@@ -251,6 +257,48 @@ final class NotificationSendingServiceTest extends TestCase
         );
     }
 
+    public function testRespectsBoundedConcurrency(): void
+    {
+        for ($i = 1; $i <= 8; $i++) {
+            $this->enqueue(time() - 60, 'address-' . $i);
+        }
+
+        $state = (object) ['active' => 0, 'maxActive' => 0];
+        $sender = new class($state) implements NotificationSenderInterface {
+            public function __construct(private readonly object $state)
+            {
+            }
+
+            public function send(NotificationMessage $content): void
+            {
+                $this->sendAsync($content)->wait();
+            }
+
+            public function sendAsync(NotificationMessage $content): PromiseInterface
+            {
+                $this->state->active += 1;
+                $this->state->maxActive = max($this->state->maxActive, $this->state->active);
+                $state = $this->state;
+
+                $promise = new Promise(static function () use ($state, &$promise): void {
+                    $state->active -= 1;
+                    $promise->resolve(null);
+                });
+
+                return $promise;
+            }
+        };
+
+        $this->makeService($sender)->run();
+
+        $this->assertGreaterThan(1, $state->maxActive);
+        $this->assertLessThanOrEqual(5, $state->maxActive);
+        $this->assertSame(
+            8,
+            (int) $this->connection->fetchOne("SELECT COUNT(*) FROM notifications WHERE status = 'sent'")
+        );
+    }
+
     public function tearDown(): void
     {
         if (isset($this->connection)) {
@@ -277,13 +325,15 @@ final class NotificationSendingServiceTest extends TestCase
     }
 
     private function makeService(
-        DiscordNotificationSender $sender,
+        NotificationSenderInterface $sender,
         ?WebhookService $webhook = null
     ): NotificationSendingService {
         return new NotificationSendingService(
             $this->entityManager,
             $this->queue,
-            $sender,
+            new NotificationSenderRegistry([
+                NotificationChannel::DISCORD->value => $sender,
+            ]),
             $webhook ?? $this->createStub(WebhookService::class),
             $this->config
         );
