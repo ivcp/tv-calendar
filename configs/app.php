@@ -131,6 +131,14 @@ return [
             'sent_days' => 1,
             'dead_days' => 7,
         ],
+        'rate_limit' => [
+            'discord' => [
+                'per_destination' => [
+                    'capacity' => 5,
+                    'refill_per_second' => 0.5,
+                ],
+            ],
+        ],
     ],
     'ics' => [
         'past_days' => 7,

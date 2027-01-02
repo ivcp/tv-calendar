@@ -14,6 +14,7 @@ use App\Notifications\DiscordNotificationSender;
 use App\Notifications\NotificationSenderInterface;
 use App\Notifications\NotificationSenderRegistry;
 use App\Services\NotificationQueue;
+use App\Services\NotificationRateLimiter;
 use App\Services\NotificationSendingService;
 use App\Services\WebhookService;
 use DI\Container;
@@ -287,6 +288,11 @@ final class NotificationSendingServiceTest extends TestCase
 
                 return $promise;
             }
+
+            public function rateLimitKey(NotificationMessage $content): string
+            {
+                return hash('sha256', $content->address);
+            }
         };
 
         $this->makeService($sender)->run();
@@ -297,6 +303,47 @@ final class NotificationSendingServiceTest extends TestCase
             8,
             (int) $this->connection->fetchOne("SELECT COUNT(*) FROM notifications WHERE status = 'sent'")
         );
+    }
+
+    public function testDefersNotificationsWhenDestinationRateLimitIsExceeded(): void
+    {
+        for ($i = 0; $i < 7; $i++) {
+            $this->enqueue(time() - 60, 'address-1');
+        }
+
+        $sender = $this->createMock(DiscordNotificationSender::class);
+        $sender->method('rateLimitKey')->willReturn('shared-destination');
+        $sender->expects($this->exactly(5))
+            ->method('sendAsync')
+            ->willReturn(Create::promiseFor(null));
+
+        $webhook = $this->createMock(WebhookService::class);
+        $webhook->expects($this->never())->method('send');
+
+        $this->makeService($sender, $webhook)->run();
+
+        $this->assertSame(
+            5,
+            (int) $this->connection->fetchOne("SELECT COUNT(*) FROM notifications WHERE status = 'sent'")
+        );
+        $this->assertSame(2, $this->queue->countPending());
+
+        $deferred = $this->connection->fetchAllAssociative(
+            "SELECT * FROM notifications WHERE status = 'pending'"
+        );
+        $this->assertCount(2, $deferred);
+
+        foreach ($deferred as $row) {
+            $this->assertSame(0, (int) $row['attempts']);
+            $this->assertNull($row['claimed_at']);
+            $this->assertGreaterThan(
+                0.0,
+                (float) $this->connection->fetchOne(
+                    'SELECT EXTRACT(EPOCH FROM next_attempt_at - now()) FROM notifications WHERE id = ?',
+                    [$row['id']]
+                )
+            );
+        }
     }
 
     public function tearDown(): void
@@ -334,6 +381,7 @@ final class NotificationSendingServiceTest extends TestCase
             new NotificationSenderRegistry([
                 NotificationChannel::DISCORD->value => $sender,
             ]),
+            new NotificationRateLimiter(),
             $webhook ?? $this->createStub(WebhookService::class),
             $this->config
         );

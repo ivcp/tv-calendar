@@ -8,6 +8,7 @@ use App\Config;
 use App\DataObjects\ClaimedNotification;
 use App\Exception\NotificationFailedException;
 use App\Exception\RetryableNotificationException;
+use App\Notifications\NotificationSenderInterface;
 use App\Notifications\NotificationSenderRegistry;
 use DateTime;
 use Doctrine\DBAL\ParameterType;
@@ -25,12 +26,14 @@ class NotificationSendingService
     private int $sent = 0;
     private int $retried = 0;
     private int $dead = 0;
+    private int $rateLimited = 0;
     private int $errors = 0;
 
     public function __construct(
         private readonly EntityManager $entityManager,
         private readonly NotificationQueue $notificationQueue,
         private readonly NotificationSenderRegistry $senderRegistry,
+        private readonly NotificationRateLimiter $rateLimiter,
         private readonly WebhookService $webhookService,
         private readonly Config $config
     ) {}
@@ -51,6 +54,10 @@ class NotificationSendingService
             $runBudget = max(1, (int) $this->config->get('notifications.worker.run_budget_seconds', 50));
             $baseBackoff = max(1, (int) $this->config->get('notifications.worker.base_backoff_seconds', 30));
             $maxBackoff = max($baseBackoff, (int) $this->config->get('notifications.worker.max_backoff_seconds', 300));
+            $rateLimitConfig = $this->config->get('notifications.rate_limit', []);
+            if (! is_array($rateLimitConfig)) {
+                $rateLimitConfig = [];
+            }
 
             $recovered = $this->notificationQueue->recoverStaleClaims($maxAttempts, $claimTimeout);
             $pruned = $this->notificationQueue->prune(
@@ -67,7 +74,14 @@ class NotificationSendingService
                     break;
                 }
 
-                $this->processBatch($batch, $concurrency, $maxAttempts, $baseBackoff, $maxBackoff);
+                $this->processBatch(
+                    $batch,
+                    $concurrency,
+                    $maxAttempts,
+                    $baseBackoff,
+                    $maxBackoff,
+                    $rateLimitConfig
+                );
             } while (microtime(true) < $deadline);
 
             $pending = $this->notificationQueue->countPending();
@@ -80,6 +94,7 @@ class NotificationSendingService
         SENT: $this->sent
         RETRIED: $this->retried
         DEAD: $this->dead
+        RATE LIMITED: $this->rateLimited
         RECOVERED: $recovered
         PRUNED: $pruned
         PENDING: $pending
@@ -112,7 +127,8 @@ class NotificationSendingService
         int $concurrency,
         int $maxAttempts,
         int $baseBackoff,
-        int $maxBackoff
+        int $maxBackoff,
+        array $rateLimitConfig
     ): void {
         $notificationsById = [];
 
@@ -122,12 +138,18 @@ class NotificationSendingService
 
         $this->claimed += count($batch);
 
-        $promises = (function () use ($batch) {
+        $promises = (function () use ($batch, $rateLimitConfig) {
             foreach ($batch as $notification) {
                 try {
-                    $promise = $this->senderRegistry
-                        ->get($notification->channel)
-                        ->sendAsync($notification->content);
+                    $sender = $this->senderRegistry->get($notification->channel);
+                    $retryAfter = $this->acquireRateLimit($notification, $sender, $rateLimitConfig);
+
+                    if ($retryAfter !== null) {
+                        $this->deferRateLimited($notification, $retryAfter);
+                        continue;
+                    }
+
+                    $promise = $sender->sendAsync($notification->content);
                 } catch (Throwable $e) {
                     $promise = Create::rejectionFor($e);
                 }
@@ -187,6 +209,10 @@ class NotificationSendingService
             );
             $nextAttemptAt = new DateTime(sprintf('+%d seconds', $delay));
 
+            if ($reason->retryAfterSeconds !== null) {
+                $this->blockDestination($notification, $reason->retryAfterSeconds);
+            }
+
             $this->notificationQueue->scheduleRetry(
                 $notification->id,
                 $nextAttemptAt,
@@ -208,6 +234,71 @@ class NotificationSendingService
         $this->dead += 1;
         $this->logFailure('Unexpected', $notification, $reason->getMessage());
         $this->notificationQueue->markDead($notification->id, $reason->getMessage());
+    }
+
+    private function acquireRateLimit(
+        ClaimedNotification $notification,
+        NotificationSenderInterface $sender,
+        array $rateLimitConfig
+    ): ?int {
+        $channelConfig = $rateLimitConfig[$notification->channel->value] ?? null;
+
+        if (! is_array($channelConfig)) {
+            return null;
+        }
+
+        $destinationKey = $sender->rateLimitKey($notification->content);
+        $rules = [];
+
+        if (isset($channelConfig['global']) && is_array($channelConfig['global'])) {
+            $rules[] = [$notification->channel->value . ':global', $channelConfig['global']];
+        }
+
+        if (isset($channelConfig['per_destination']) && is_array($channelConfig['per_destination'])) {
+            $rules[] = [
+                $notification->channel->value . ':destination:' . $destinationKey,
+                $channelConfig['per_destination'],
+            ];
+        }
+
+        $retryAfter = null;
+
+        foreach ($rules as [$key, $rule]) {
+            $capacity = max(1, (int) ($rule['capacity'] ?? 1));
+            $refillPerSecond = max(0.0001, (float) ($rule['refill_per_second'] ?? 1.0));
+            $decision = $this->rateLimiter->tryConsume($key, $capacity, $refillPerSecond);
+
+            if (! $decision->allowed) {
+                $retryAfter = max($retryAfter ?? 0, $decision->retryAfterSeconds);
+            }
+        }
+
+        return $retryAfter;
+    }
+
+    private function deferRateLimited(ClaimedNotification $notification, int $retryAfterSeconds): void
+    {
+        $this->notificationQueue->deferRateLimited(
+            $notification->id,
+            new DateTime(sprintf('+%d seconds', max(1, $retryAfterSeconds)))
+        );
+        $this->rateLimited += 1;
+    }
+
+    private function blockDestination(ClaimedNotification $notification, int $seconds): void
+    {
+        try {
+            $key = $this->senderRegistry
+                ->get($notification->channel)
+                ->rateLimitKey($notification->content);
+        } catch (Throwable) {
+            return;
+        }
+
+        $this->rateLimiter->block(
+            $notification->channel->value . ':destination:' . $key,
+            $seconds
+        );
     }
 
     private function retryDelay(

@@ -160,6 +160,27 @@ class NotificationQueue
         );
     }
 
+    public function deferRateLimited(int $id, DateTime $nextAttemptAt): void
+    {
+        $this->entityManager->getConnection()->executeStatement(
+            "UPDATE notifications
+             SET status = :status,
+                 claimed_at = NULL,
+                 attempts = GREATEST(attempts - 1, 0),
+                 next_attempt_at = :nextAttemptAt,
+                 updated_at = now()
+             WHERE id = :id",
+            [
+                'status' => NotificationStatus::PENDING->value,
+                'nextAttemptAt' => $nextAttemptAt->format(self::TIMESTAMP_FORMAT),
+                'id' => $id,
+            ],
+            [
+                'id' => ParameterType::INTEGER,
+            ]
+        );
+    }
+
     public function markDead(int $id, string $lastError): void
     {
         $this->entityManager->getConnection()->executeStatement(

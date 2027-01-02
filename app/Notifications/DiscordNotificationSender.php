@@ -11,7 +11,6 @@ use App\Exception\RetryableNotificationException;
 use App\Services\DiscordWebhookUrlValidator;
 use App\Services\UrlProtectionService;
 use GuzzleHttp\Client;
-use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\Promise\PromiseInterface;
 use Psr\Http\Message\ResponseInterface;
 
@@ -31,13 +30,7 @@ class DiscordNotificationSender implements NotificationSenderInterface
 
     public function sendAsync(NotificationMessage $content): PromiseInterface
     {
-        $urlProtectionService = new UrlProtectionService($this->config->get('url_secret_key'));
-        $url = $urlProtectionService->decrypt($content->address);
-
-        // Re-validate at send time: the stored URL may predate this check
-        if (! is_string($url) || ! DiscordWebhookUrlValidator::isValid($url)) {
-            throw new NotificationFailedException('Refusing to send to an untrusted discord webhook url');
-        }
+        $url = $this->resolveWebhookUrl($content);
 
         $message = <<<MESSAGE
         # $content->title\n
@@ -71,6 +64,24 @@ class DiscordNotificationSender implements NotificationSenderInterface
                 );
             }
         );
+    }
+
+    public function rateLimitKey(NotificationMessage $content): string
+    {
+        return hash('sha256', $this->resolveWebhookUrl($content));
+    }
+
+    private function resolveWebhookUrl(NotificationMessage $content): string
+    {
+        $urlProtectionService = new UrlProtectionService($this->config->get('url_secret_key'));
+        $url = $urlProtectionService->decrypt($content->address);
+
+        // Re-validate at send time: the stored URL may predate this check
+        if (! is_string($url) || ! DiscordWebhookUrlValidator::isValid($url)) {
+            throw new NotificationFailedException('Refusing to send to an untrusted discord webhook url');
+        }
+
+        return $url;
     }
 
     private function checkResponse(ResponseInterface $response): void

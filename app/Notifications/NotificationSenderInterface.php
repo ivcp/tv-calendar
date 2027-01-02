@@ -19,4 +19,9 @@ interface NotificationSenderInterface
      * @throws \App\Exception\NotificationFailedException
      */
     public function sendAsync(NotificationMessage $content): PromiseInterface;
+
+    /**
+     * @throws \App\Exception\NotificationFailedException
+     */
+    public function rateLimitKey(NotificationMessage $content): string;
 }

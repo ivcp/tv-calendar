@@ -74,6 +74,26 @@ class DiscordNotificationSenderTest extends TestCase
         $this->assertSame(self::VALID_URL, (string) $this->history[0]['request']->getUri());
     }
 
+    public function testRateLimitKeyIsStableForTheSameWebhookUrl(): void
+    {
+        $sender = $this->makeSender([]);
+        $first = new NotificationMessage(
+            $this->encryptedAddress(self::VALID_URL),
+            'title',
+            'message',
+            'link'
+        );
+        $second = new NotificationMessage(
+            $this->encryptedAddress(self::VALID_URL),
+            'title',
+            'message',
+            'link'
+        );
+
+        $this->assertNotSame($first->address, $second->address);
+        $this->assertSame($sender->rateLimitKey($first), $sender->rateLimitKey($second));
+    }
+
     public function testRefusesToSendToAnUntrustedUrl(): void
     {
         $sender = $this->makeSender([]);
