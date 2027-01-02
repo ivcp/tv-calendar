@@ -210,7 +210,11 @@ class ShowController
                 'page_title' => $seo['title'],
                 'page_meta_desc' => $seo['description'],
                 'notificationsAvailable' => $user !== null
-                    && ($user->getNtfyTopic() !== null || $user->getDiscordWebhookUrl() !== null),
+                    && (
+                        $user->getNtfyTopic() !== null
+                        || $user->getDiscordWebhookUrl() !== null
+                        || $user->getTelegramChatId() !== null
+                    ),
                 'notificationsEnabled' => $notificationsEnabled,
                 'page_robots' => $this->showService->isThinShow($show) ? 'noindex, follow' : null,
             ]

@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Config;
+use App\Exception\NotificationFailedException;
 use App\Contracts\AuthInterface;
 use App\Contracts\UserProviderServiceInterface;
 use App\DataObjects\NotificationMessage;
 use App\Enum\NotificationTime;
 use App\Enum\WeightLevel;
 use App\Notifications\DiscordNotificationSender;
+use App\Notifications\TelegramNotificationSender;
 use App\RequestValidators\EnableDiscordNotificationsRequestValidator;
 use App\RequestValidators\EnableNtfyNotificationsRequestValidator;
+use App\RequestValidators\EnableTelegramNotificationsRequestValidator;
 use App\RequestValidators\RequestValidatorFactory;
 use App\RequestValidators\SetCalendarCountriesRequestValidator;
 use App\RequestValidators\SetCalendarGenresRequestValidator;
@@ -47,6 +50,7 @@ class ProfileController
         private readonly NtfyService $ntfyService,
         private readonly Config $config,
         private readonly DiscordNotificationSender $discordNotification,
+        private readonly TelegramNotificationSender $telegramNotification,
         private readonly CalendarPreferencesService $calendarPreferencesService,
         private readonly IcsFeedService $icsFeedService,
     ) {}
@@ -70,6 +74,9 @@ class ProfileController
                 'passwordSet' => $user->getPassword() !== null,
                 'ntfyTopic' => $user->getNtfyTopic(),
                 'discordWebhookUrl' => $discordWebhookUrl,
+                'telegramChatId' => $user->getTelegramChatId(),
+                'telegramAvailable' => $this->isTelegramConfigured(),
+                'telegramBotUsername' => $this->config->get('telegram.bot_username', ''),
                 'startOfWeekSunday' => $user->getStartOfWeekSunday(),
                 'showHoverDetails' => $user->getShowHoverDetails(),
                 'notificationTime' => $user->getNotificationTime()->value,
@@ -125,11 +132,18 @@ class ProfileController
             return $this->enableDiscordNotifications($request, $response);
         };
 
+        if (array_key_exists('telegramChatId', $body)) {
+            return $this->enableTelegramNotifications($request, $response);
+        };
+
         if (array_key_exists('disableNtfyNotifications', $body)) {
             return $this->disableNtfyNotifications($request, $response);
         };
         if (array_key_exists('disableDiscordNotifications', $body)) {
             return $this->disableDiscordNotifications($request, $response);
+        };
+        if (array_key_exists('disableTelegramNotifications', $body)) {
+            return $this->disableTelegramNotifications($request, $response);
         };
 
         if (array_key_exists('notificationTime', $body)) {
@@ -213,6 +227,29 @@ class ProfileController
         return $this->responseFormatter->asJSONMessage($response, 200, 'settings saved');
     }
 
+    private function enableTelegramNotifications(Request $request, Response $response): Response
+    {
+        if (! $this->isVerified($request)) {
+            return $this->unverifiedAccountResponse($response);
+        }
+
+        if (! $this->isTelegramConfigured()) {
+            return $this->responseFormatter->asJSONErrors(
+                $response->withStatus(400),
+                'Telegram notifications are not configured'
+            );
+        }
+
+        $data = $this->requestValidatorFactory->make(EnableTelegramNotificationsRequestValidator::class)->validate(
+            $request->getParsedBody()
+        );
+
+        $user = $request->getAttribute('user');
+        $this->userSettingsService->setupTelegramNotifications($user, $data['telegramChatId']);
+
+        return $this->responseFormatter->asJSONMessage($response, 200, 'settings saved');
+    }
+
     private function disableNtfyNotifications(Request $request, Response $response): Response
     {
         $user = $request->getAttribute('user');
@@ -223,6 +260,13 @@ class ProfileController
     {
         $user = $request->getAttribute('user');
         $this->userSettingsService->disableDiscordNotifications($user);
+        return $this->responseFormatter->asJSONMessage($response, 200, 'settings saved');
+    }
+
+    private function disableTelegramNotifications(Request $request, Response $response): Response
+    {
+        $user = $request->getAttribute('user');
+        $this->userSettingsService->disableTelegramNotifications($user);
         return $this->responseFormatter->asJSONMessage($response, 200, 'settings saved');
     }
 
@@ -437,6 +481,53 @@ class ProfileController
         );
 
         return $this->responseFormatter->asJSONMessage($response, 200, 'test notification sent');
+    }
+
+    public function sendTestTelegramMessage(Request $request, Response $response): Response
+    {
+        if (! $this->isVerified($request)) {
+            return $this->unverifiedAccountResponse($response);
+        }
+
+        if (! $this->isTelegramConfigured()) {
+            return $this->responseFormatter->asJSONErrors(
+                $response->withStatus(400),
+                'Telegram notifications are not configured'
+            );
+        }
+
+        $user = $request->getAttribute('user');
+        $chatId = $user->getTelegramChatId();
+
+        if ($chatId === null) {
+            return $this->responseFormatter->asJSONErrors(
+                $response->withStatus(400),
+                'Telegram notifications are not enabled'
+            );
+        }
+
+        try {
+            $this->telegramNotification->send(
+                new NotificationMessage(
+                    $chatId,
+                    'It works!',
+                    'This is a test message from',
+                    $this->config->get('app_url')
+                )
+            );
+        } catch (NotificationFailedException $e) {
+            return $this->responseFormatter->asJSONErrors(
+                $response->withStatus(400),
+                $e->getMessage()
+            );
+        }
+
+        return $this->responseFormatter->asJSONMessage($response, 200, 'test notification sent');
+    }
+
+    private function isTelegramConfigured(): bool
+    {
+        return trim((string) $this->config->get('telegram.bot_token', '')) !== '';
     }
 
     private function isVerified(Request $request): bool

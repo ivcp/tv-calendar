@@ -13,6 +13,9 @@ import {
   enableDiscordNotifications,
   disableDiscordNotifications,
   sendTestDiscord,
+  enableTelegramNotifications,
+  disableTelegramNotifications,
+  sendTestTelegram,
   logoutEverywhere,
 } from '../utils/ajax';
 import {
@@ -45,16 +48,24 @@ document.addEventListener('DOMContentLoaded', async () => {
   const discordNotificationsToggle = document.getElementById(
     'discord-notifications-toggle',
   );
+  const telegramNotificationsToggle = document.getElementById(
+    'telegram-notifications-toggle',
+  );
   const enableNtfyNotificationsForm = document.getElementById(
     'enable-ntfy-notifications-form',
   );
   const enableDiscordNotificationsForm = document.getElementById(
     'enable-discord-notifications-form',
   );
+  const enableTelegramNotificationsForm = document.getElementById(
+    'enable-telegram-notifications-form',
+  );
   const ntfySubmitBtn = document.getElementById('ntfy-submit-btn');
   const discordSubmitBtn = document.getElementById('discord-submit-btn');
+  const telegramSubmitBtn = document.getElementById('telegram-submit-btn');
   const testNtfyBtn = document.getElementById('test-ntfy');
   const testDiscordBtn = document.getElementById('test-discord-webhook');
+  const testTelegramBtn = document.getElementById('test-telegram');
   const signOutEverywhereBtn = document.getElementById('sign-out-everywhere');
   const icsFeedUrlInput = document.getElementById(
     'ics-feed-url',
@@ -72,6 +83,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   );
   const discordNotificationsSettingsContent = document.getElementById(
     'discord-notifications-settings-content',
+  );
+  const telegramNotificationsSettingsContent = document.getElementById(
+    'telegram-notifications-settings-content',
   );
   const loadingBars = document.createElement('span');
   loadingBars.classList.add('loading', 'loading-bars', 'loading-lg', 'mx-auto');
@@ -376,6 +390,56 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
+  telegramNotificationsToggle?.addEventListener(
+    'change',
+    async ({ target }) => {
+      const t = target as HTMLInputElement;
+
+      const telegramEnabled = t.dataset.telegramEnabled;
+      if (telegramEnabled === undefined) {
+        return;
+      }
+      if (telegramEnabled === 'false') {
+        t.checked
+          ? telegramNotificationsSettingsContent?.classList.remove('hidden')
+          : telegramNotificationsSettingsContent?.classList.add('hidden');
+      }
+
+      if (telegramEnabled === 'true') {
+        t.disabled = true;
+        const confirmed = await confirmDialog({
+          title: 'Disable Telegram notifications?',
+          message:
+            'No more episode notifications will be sent to Telegram.',
+          confirmLabel: 'Disable Telegram',
+          danger: true,
+        });
+        if (!confirmed) {
+          t.disabled = false;
+          t.checked = true;
+          return;
+        }
+
+        telegramNotificationsSettingsContent?.insertAdjacentElement(
+          'beforeend',
+          loadingBars,
+        );
+        const response = await disableTelegramNotifications();
+        if (response.error) {
+          t.checked = true;
+          t.disabled = false;
+          telegramNotificationsSettingsContent?.removeChild(loadingBars);
+          notification(response.messages, 'alert-error');
+          return;
+        }
+        telegramNotificationsSettingsContent?.removeChild(loadingBars);
+        notification(response.messages, 'alert-success');
+        new Promise(resolve => setTimeout(resolve, 250));
+        window.location.reload();
+      }
+    },
+  );
+
   enableNtfyNotificationsForm?.addEventListener('submit', async e => {
     e.preventDefault();
     assertFormElement(enableNtfyNotificationsForm);
@@ -462,6 +526,43 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.location.reload();
   });
 
+  enableTelegramNotificationsForm?.addEventListener('submit', async e => {
+    e.preventDefault();
+    assertFormElement(enableTelegramNotificationsForm);
+    const formData = new FormData(enableTelegramNotificationsForm);
+
+    const telegramChatId = formData.get('telegramChatId');
+
+    if (
+      telegramChatId === null ||
+      typeof telegramChatId !== 'string' ||
+      telegramChatId.trim() === ''
+    ) {
+      return;
+    }
+
+    telegramNotificationsSettingsContent?.insertAdjacentElement(
+      'beforeend',
+      loadingBars,
+    );
+    assertButtonElement(telegramSubmitBtn);
+    telegramSubmitBtn.disabled = true;
+
+    const response = await enableTelegramNotifications(telegramChatId.trim());
+
+    if (response.error) {
+      telegramSubmitBtn.disabled = false;
+      telegramNotificationsSettingsContent?.removeChild(loadingBars);
+      notification(response.messages.flat(), 'alert-error');
+      return;
+    }
+    telegramNotificationsSettingsContent?.removeChild(loadingBars);
+
+    notification(response.messages, 'alert-success');
+    new Promise(resolve => setTimeout(resolve, 250));
+    window.location.reload();
+  });
+
   testNtfyBtn?.addEventListener('click', async function ({ target }) {
     const t = target as HTMLButtonElement;
     t.disabled = true;
@@ -479,6 +580,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     const t = target as HTMLButtonElement;
     t.disabled = true;
     const response = await sendTestDiscord();
+    if (response.error) {
+      t.disabled = false;
+      notification(response.messages, 'alert-error');
+      return;
+    }
+    t.disabled = false;
+    notification(response.messages, 'alert-success');
+  });
+
+  testTelegramBtn?.addEventListener('click', async function ({ target }) {
+    const t = target as HTMLButtonElement;
+    t.disabled = true;
+    const response = await sendTestTelegram();
     if (response.error) {
       t.disabled = false;
       notification(response.messages, 'alert-error');

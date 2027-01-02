@@ -79,6 +79,19 @@ class NotificationScheduleService
                         );
                     }
 
+                    if ($user->telegram_chat_id) {
+                        $queuedNotifications[] = new QueuedNotification(
+                            NotificationChannel::TELEGRAM,
+                            new NotificationMessage(
+                                $user->telegram_chat_id,
+                                $title,
+                                $messageWithAiring,
+                                $showLink
+                            ),
+                            $timestamp
+                        );
+                    }
+
                     if ($user->ntfy_topic) {
                         try {
                             $this->ntfyService->sendNotification(
@@ -182,12 +195,13 @@ class NotificationScheduleService
                 JSON_AGG(DISTINCT jsonb_build_object(
                     \'ntfy_topic\', u.ntfy_topic,
                     \'discord_webhook_url\', u.discord_webhook_url,
+                    \'telegram_chat_id\', u.telegram_chat_id,
                     \'notification_time\', u.notification_time
                 )) AS "users"
                 FROM episodes e
                 INNER JOIN shows s ON s.id = e.show_id
                 INNER JOIN users_shows us ON us.show_id = s.id AND us.notifications_enabled = true
-                INNER JOIN users u ON us.user_id = u.id AND (u.ntfy_topic IS NOT NULL OR u.discord_webhook_url IS NOT NULL)
+                INNER JOIN users u ON us.user_id = u.id AND (u.ntfy_topic IS NOT NULL OR u.discord_webhook_url IS NOT NULL OR u.telegram_chat_id IS NOT NULL)
                 WHERE e.airstamp IS NOT NULL AND (e.airstamp BETWEEN now() + interval \'2 hours\' AND now() + interval \'3 hours\')
                 GROUP BY
                     e.id,

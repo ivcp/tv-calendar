@@ -9,9 +9,11 @@ use App\Controllers\ProfileController;
 use App\Contracts\AuthInterface;
 use App\Contracts\RequestValidatorInterface;
 use App\Contracts\UserProviderServiceInterface;
+use App\DataObjects\NotificationMessage;
 use App\Entity\User;
 use App\Enum\WeightLevel;
 use App\Notifications\DiscordNotificationSender;
+use App\Notifications\TelegramNotificationSender;
 use App\RequestValidators\RequestValidatorFactory;
 use App\ResponseFormatter;
 use App\Services\CalendarPreferencesService;
@@ -35,6 +37,7 @@ class ProfileControllerTest extends TestCase
     private RequestValidatorFactory&MockObject $validatorFactory;
     private CalendarPreferencesService&MockObject $calendarPreferencesService;
     private IcsFeedService&MockObject $icsFeedService;
+    private TelegramNotificationSender&MockObject $telegramNotificationSender;
 
     protected function setUp(): void
     {
@@ -42,6 +45,7 @@ class ProfileControllerTest extends TestCase
         $this->ntfyService = $this->createMock(NtfyService::class);
         $this->calendarPreferencesService = $this->createMock(CalendarPreferencesService::class);
         $this->icsFeedService = $this->createMock(IcsFeedService::class);
+        $this->telegramNotificationSender = $this->createMock(TelegramNotificationSender::class);
 
         $validator = $this->createMock(RequestValidatorInterface::class);
         $validator->method('validate')->willReturnArgument(0);
@@ -122,6 +126,65 @@ class ProfileControllerTest extends TestCase
             ->with('abc123', 'Test', 'This is a test message');
 
         $response = $this->controller()->sendTestNtfyMessage(
+            $this->request($user),
+            new Response()
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('test notification sent', $this->json($response)['msg'] ?? null);
+    }
+
+    public function testVerifiedUserCanEnableTelegramNotifications(): void
+    {
+        $user = $this->user(verified: true);
+
+        $this->userSettingsService
+            ->expects($this->once())
+            ->method('setupTelegramNotifications')
+            ->with($user, '123456789');
+
+        $response = $this->controller($this->telegramConfig())->updateSettings(
+            $this->request($user, [
+                'telegramChatId' => '123456789',
+            ]),
+            new Response()
+        );
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame('settings saved', $this->json($response)['msg'] ?? null);
+    }
+
+    public function testTelegramNotificationsCannotBeEnabledWhenNotConfigured(): void
+    {
+        $user = $this->user(verified: true);
+
+        $this->userSettingsService->expects($this->never())->method('setupTelegramNotifications');
+
+        $response = $this->controller()->updateSettings(
+            $this->request($user, ['telegramChatId' => '123456789']),
+            new Response()
+        );
+
+        $this->assertSame(400, $response->getStatusCode());
+        $this->assertSame(
+            'Telegram notifications are not configured',
+            $this->json($response)['errors'] ?? null
+        );
+    }
+
+    public function testVerifiedUserCanSendTestTelegramMessage(): void
+    {
+        $user = $this->user(verified: true);
+        $user->setTelegramChatId('123456789');
+
+        $this->telegramNotificationSender
+            ->expects($this->once())
+            ->method('send')
+            ->with($this->callback(
+                fn (NotificationMessage $message): bool => $message->address === '123456789'
+            ));
+
+        $response = $this->controller($this->telegramConfig())->sendTestTelegramMessage(
             $this->request($user),
             new Response()
         );
@@ -491,7 +554,7 @@ class ProfileControllerTest extends TestCase
         $this->assertSame('settings saved', $this->json($response)['msg'] ?? null);
     }
 
-    private function controller(): ProfileController
+    private function controller(?Config $config = null): ProfileController
     {
         return new ProfileController(
             $this->createMock(Twig::class),
@@ -502,11 +565,20 @@ class ProfileControllerTest extends TestCase
             $this->userSettingsService,
             new RequestService(new InMemorySession()),
             $this->ntfyService,
-            new Config(['app_url' => 'https://tv-calendar.test']),
+            $config ?? new Config(['app_url' => 'https://tv-calendar.test']),
             $this->createMock(DiscordNotificationSender::class),
+            $this->telegramNotificationSender,
             $this->calendarPreferencesService,
             $this->icsFeedService,
         );
+    }
+
+    private function telegramConfig(): Config
+    {
+        return new Config([
+            'app_url' => 'https://tv-calendar.test',
+            'telegram' => ['bot_token' => 'test-token', 'bot_username' => 'test_bot'],
+        ]);
     }
 
     private function user(bool $verified): User

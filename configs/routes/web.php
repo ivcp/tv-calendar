@@ -84,6 +84,7 @@ return function (App $app) {
         $user->delete('/profile', [ProfileController::class, 'delete']);
         $user->post('/ntfy-test', [ProfileController::class, 'sendTestNtfyMessage']);
         $user->post('/discord-test', [ProfileController::class, 'sendTestDiscordMessage']);
+        $user->post('/telegram-test', [ProfileController::class, 'sendTestTelegramMessage']);
     })->add(AuthMiddleware::class);
 
     $app->get('/forgot-password', [PasswordResetController::class, 'forgotPasswordView']);

@@ -122,6 +122,13 @@ class UserSettingsService
         $this->entityManager->flush();
     }
 
+    public function setupTelegramNotifications(User $user, string $telegramChatId): void
+    {
+        $user->setTelegramChatId($telegramChatId);
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+    }
+
     public function disableNtfyNotifications(User $user): void
     {
         $topic = $user->getNtfyTopic();
@@ -141,6 +148,13 @@ class UserSettingsService
     public function disableDiscordNotifications(User $user): void
     {
         $user->setDiscordWebhookUrl(null);
+        $this->entityManager->persist($user);
+        $this->entityManager->flush();
+    }
+
+    public function disableTelegramNotifications(User $user): void
+    {
+        $user->setTelegramChatId(null);
         $this->entityManager->persist($user);
         $this->entityManager->flush();
     }

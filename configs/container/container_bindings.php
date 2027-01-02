@@ -16,6 +16,7 @@ use App\Enum\NotificationChannel;
 use App\Enum\SameSite;
 use App\Notifications\DiscordNotificationSender;
 use App\Notifications\NotificationSenderRegistry;
+use App\Notifications\TelegramNotificationSender;
 use App\RememberMe;
 use App\RequestValidators\RequestValidatorFactory;
 use App\Services\CloudflareCacheService;
@@ -151,9 +152,16 @@ return [
             $container->get(Config::class)
         );
     },
+    TelegramNotificationSender::class => function (ContainerInterface $container) {
+        return new TelegramNotificationSender(
+            $container->get('notifications.http_client'),
+            $container->get(Config::class)
+        );
+    },
     NotificationSenderRegistry::class => function (ContainerInterface $container) {
         return new NotificationSenderRegistry([
             NotificationChannel::DISCORD->value => $container->get(DiscordNotificationSender::class),
+            NotificationChannel::TELEGRAM->value => $container->get(TelegramNotificationSender::class),
         ]);
     },
     TvMazeService::class => function (ContainerInterface $container) {

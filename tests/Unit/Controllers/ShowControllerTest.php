@@ -48,6 +48,16 @@ class ShowControllerTest extends TestCase
         $this->assertTrue($payload['notificationsAvailable']);
     }
 
+    public function testItOffersNotificationsToATelegramUser(): void
+    {
+        $payload = $this->renderShowPage(
+            $this->user(telegramChatId: '123456789'),
+            saved: true
+        );
+
+        $this->assertTrue($payload['notificationsAvailable']);
+    }
+
     public function testItDoesNotOfferNotificationsToAUserWithoutAChannel(): void
     {
         $payload = $this->renderShowPage($this->user(), saved: true);
@@ -404,11 +414,15 @@ class ShowControllerTest extends TestCase
         ]));
     }
 
-    private function user(?string $ntfyTopic = null, ?string $discordWebhookUrl = null): User
-    {
+    private function user(
+        ?string $ntfyTopic = null,
+        ?string $discordWebhookUrl = null,
+        ?string $telegramChatId = null
+    ): User {
         $user = new User();
         $user->setNtfyTopic($ntfyTopic);
         $user->setDiscordWebhookUrl($discordWebhookUrl);
+        $user->setTelegramChatId($telegramChatId);
 
         return $user;
     }

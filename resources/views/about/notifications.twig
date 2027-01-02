@@ -2,7 +2,7 @@
 
 {% set page_title = 'Get Notified |' %}
 
-{% set page_meta_desc = 'Get TV show release notifications via ntfy and Discord. Learn how to set up phone push alerts, Discord webhooks, and customize your episode timing.' %}
+{% set page_meta_desc = 'Get TV show release notifications via ntfy, Discord, and Telegram. Learn how to set up phone push alerts, Discord webhooks, Telegram bot alerts, and customize your episode timing.' %}
 {% set page_canonical = app_url ~ current_url() %}
 
 {% block content %}
@@ -15,13 +15,13 @@
       Get Notified When New Episodes Come Out
     </h1>
     <p class="text-base-content/70 max-w-3xl">
-      {{ app_name }} supports notifications via ntfy and Discord. Pick a
-      channel below. You can use one or both.
+      {{ app_name }} supports notifications via ntfy, Discord, and Telegram.
+      Pick one or more channels below.
     </p>
   </div>
 
   <div class="w-full max-w-3xl text-lg space-y-8">
-    <div class="grid gap-4 lg:grid-cols-2">
+    <div class="grid gap-4 lg:grid-cols-3">
       <a
         href="#ntfy"
         class="card surface bg-base-200 p-6 hover:bg-base-300 transition-colors"
@@ -40,6 +40,15 @@
         <p class="text-sm text-base-content/70">
           Post a message into a channel on your own Discord server using a
           webhook.
+        </p>
+      </a>
+      <a
+        href="#telegram"
+        class="card surface bg-base-200 p-6 hover:bg-base-300 transition-colors"
+      >
+        <p class="font-bold">Telegram</p>
+        <p class="text-sm text-base-content/70">
+          Receive episode alerts from a Telegram bot in a chat or group.
         </p>
       </a>
     </div>
@@ -82,6 +91,19 @@
             </li>
             <li>
               <a class="link link-hover" href="#discord-profile"
+                >Connect it in your profile</a
+              >
+            </li>
+          </ul>
+          <p class="font-bold mt-3 mb-1">Telegram</p>
+          <ul class="space-y-1">
+            <li>
+              <a class="link link-hover" href="#telegram-setup"
+                >Start the bot and find your chat ID</a
+              >
+            </li>
+            <li>
+              <a class="link link-hover" href="#telegram-profile"
                 >Connect it in your profile</a
               >
             </li>
@@ -286,6 +308,62 @@
           If the setup is successful, your webhook URL will appear on the
           screen. Verify the connection by clicking the
           "<strong>Send test notification</strong>" button.
+        </li>
+      </ol>
+    </div>
+
+    <div class="space-y-4">
+      <h2 id="telegram" class="text-xl uppercase font-bold">Telegram</h2>
+      <p>
+        <strong>Telegram</strong> notifications are delivered by a Telegram bot
+        configured by {{ app_name }}. You can receive them in a private chat
+        with the bot or in a group where the bot is a member.
+      </p>
+    </div>
+
+    <div class="space-y-4">
+      <h3 id="telegram-setup" class="text-lg font-semibold">
+        Start the Bot and Find Your Chat ID
+      </h3>
+      <ol class="list-decimal list-inside space-y-2">
+        <li>
+          Open Telegram and start the {% if telegramBotUsername %}<a
+            href="https://t.me/{{ telegramBotUsername }}"
+            target="_blank"
+            rel="noopener"
+            class="font-bold hover:underline"
+            >@{{ telegramBotUsername }}</a
+          >{% else %}{{ app_name }} Telegram bot{% endif %} by sending
+          <strong>/start</strong>.
+        </li>
+        <li>
+          Find your numeric Telegram chat ID by messaging a helper bot such as
+          <strong>@userinfobot</strong>. Private chat IDs are positive numbers;
+          group IDs usually start with <strong>-100</strong>.
+        </li>
+        <li>
+          For a group, add the {{ app_name }} bot to the group first, then use
+          the group's numeric chat ID.
+        </li>
+      </ol>
+    </div>
+
+    <div class="space-y-4">
+      <h3 id="telegram-profile" class="text-lg font-semibold">
+        Connect It in Your Profile
+      </h3>
+      <ol class="list-decimal list-inside space-y-2">
+        <li>
+          Go to your {{ app_name }}
+          <a href="/profile" class="font-bold hover:underline">profile</a> and
+          select "<strong>Enable Telegram notifications</strong>".
+        </li>
+        <li>
+          Enter your numeric chat ID and click "<strong>Enable</strong>".
+        </li>
+        <li>
+          Click "<strong>Send test notification</strong>" to verify the
+          connection. You should receive a message from the bot.
         </li>
       </ol>
     </div>

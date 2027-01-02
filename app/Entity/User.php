@@ -56,6 +56,9 @@ class User implements UserInterface
     #[Column(name: 'discord_webhook_url', type: Types::TEXT, nullable: true)]
     private ?string $discordWebhookUrl;
 
+    #[Column(name: 'telegram_chat_id', type: Types::STRING, length: 32, nullable: true)]
+    private ?string $telegramChatId = null;
+
     #[Column(
         name: 'notification_time',
         enumType: NotificationTime::class,
@@ -444,6 +447,18 @@ class User implements UserInterface
     public function setDiscordWebhookUrl(?string $discordWebhookUrl): self
     {
         $this->discordWebhookUrl = $discordWebhookUrl;
+
+        return $this;
+    }
+
+    public function getTelegramChatId(): ?string
+    {
+        return $this->telegramChatId;
+    }
+
+    public function setTelegramChatId(?string $telegramChatId): self
+    {
+        $this->telegramChatId = $telegramChatId;
 
         return $this;
     }

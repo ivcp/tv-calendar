@@ -25,6 +25,7 @@ interface UserInterface
     public function getNtfyTopic(): ?string;
     public function setNtfyTopic(?string $ntfyTopic): self;
     public function getDiscordWebhookUrl(): ?string;
+    public function getTelegramChatId(): ?string;
     public function getNotificationTime(): NotificationTime;
     public function setNotificationTime(NotificationTime $notificationTime): self;
     public function getPopularWeightLevel(): ?WeightLevel;

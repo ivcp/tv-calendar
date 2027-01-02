@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Config;
 use Slim\Views\Twig;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Message\ResponseInterface as Response;
@@ -12,6 +13,7 @@ class AboutController
 {
     public function __construct(
         private readonly Twig $twig,
+        private readonly Config $config,
     ) {}
 
     public function about(Request $request, Response $response): Response
@@ -36,7 +38,9 @@ class AboutController
 
     public function notifications(Request $request, Response $response): Response
     {
-        return $this->twig->render($response, 'about/notifications.twig');
+        return $this->twig->render($response, 'about/notifications.twig', [
+            'telegramBotUsername' => $this->config->get('telegram.bot_username', ''),
+        ]);
     }
     public function vpnAffiliatePage(Request $request, Response $response): Response
     {

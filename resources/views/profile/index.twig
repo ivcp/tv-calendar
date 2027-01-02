@@ -613,7 +613,109 @@
       </div>
     </div>
 
-    {% if ntfyTopic or discordWebhookUrl %}
+    <div class="bg-base-100 rounded-lg p-4 space-y-4">
+      <div class="flex items-center justify-between gap-4">
+        <label for="telegram-notifications-toggle" class="cursor-pointer">
+          Enable Telegram notifications
+        </label>
+        <div
+          {% if not verified %}
+          class="tooltip tooltip-left"
+          data-tip="Please verify your account to enable notifications"
+          {% endif %}
+        >
+          <input
+            type="checkbox"
+            id="telegram-notifications-toggle"
+            data-telegram-enabled="{{ telegramChatId ? 'true' : 'false' }}"
+            class="toggle"
+            {% if not verified %}disabled{% endif %}
+            {% if telegramChatId %}checked{% endif %}
+          />
+        </div>
+      </div>
+
+      <div
+        id="telegram-notifications-settings-content"
+        class="{{ telegramChatId ? '' : 'hidden' }} flex flex-col gap-4"
+      >
+        {% if not telegramAvailable %}
+        <p class="text-sm text-base-content/70">
+          Telegram notifications are not configured on this server.
+        </p>
+        {% elseif telegramChatId %}
+        <div class="bg-base-200 rounded-lg p-4 space-y-1">
+          <p class="text-xs uppercase text-base-content/80">
+            Telegram chat ID
+          </p>
+          <p class="text-xl break-all">{{ telegramChatId }}</p>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <a
+            href="/get-notified#telegram"
+            class="link text-sm font-bold uppercase text-base-content/60"
+            >What do I do with this?</a
+          >
+          <button id="test-telegram" class="btn btn-sm btn-outline">
+            Send test notification
+          </button>
+        </div>
+        {% else %}
+        <div class="flex flex-col lg:flex-row gap-4">
+          {% if verified %}
+          <div class="space-y-2 text-sm">
+            <p>
+              To enable notifications via <b>Telegram</b>, start the Telegram
+              bot and enter your numeric chat ID.
+            </p>
+            {% if telegramBotUsername %}
+            <p>
+              <a
+                href="https://t.me/{{ telegramBotUsername }}"
+                target="_blank"
+                rel="noopener"
+                class="link font-bold"
+                >Open @{{ telegramBotUsername }}</a
+              >
+            </p>
+            {% endif %}
+            <p>
+              More info:
+              <a href="/get-notified#telegram" class="link">Get notified</a>
+            </p>
+          </div>
+          <form
+            method="post"
+            id="enable-telegram-notifications-form"
+            class="flex flex-col gap-2 lg:w-1/2"
+          >
+            <input
+              type="text"
+              class="input input-bordered"
+              name="telegramChatId"
+              placeholder="Telegram chat ID (e.g. 123456789)"
+              inputmode="numeric"
+              required
+            />
+            <button
+              class="mt-2 btn btn-sm btn-outline self-start"
+              type="submit"
+              id="telegram-submit-btn"
+            >
+              Enable
+            </button>
+          </form>
+          {% else %}
+          <p class="text-sm">
+            Please verify your account to enable notifications.
+          </p>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    {% if ntfyTopic or discordWebhookUrl or telegramChatId %}
     <div class="flex flex-wrap items-center justify-between gap-2">
       <label for="notification-time" class="text-sm">Notification time</label>
       <select

@@ -116,6 +116,10 @@ return [
     ],
     'webhook_url' => $_ENV['WEBHOOK_URL'] ?? '',
     'url_secret_key' => $_ENV['URL_SECRET_KEY'],
+    'telegram' => [
+        'bot_token' => $_ENV['TELEGRAM_BOT_TOKEN'] ?? '',
+        'bot_username' => ltrim((string) ($_ENV['TELEGRAM_BOT_USERNAME'] ?? ''), '@'),
+    ],
     'notifications' => [
         'http_timeout_seconds' => 10.0,
         'worker' => [
@@ -136,6 +140,16 @@ return [
                 'per_destination' => [
                     'capacity' => 5,
                     'refill_per_second' => 0.5,
+                ],
+            ],
+            'telegram' => [
+                'global' => [
+                    'capacity' => 20,
+                    'refill_per_second' => 20.0,
+                ],
+                'per_destination' => [
+                    'capacity' => 1,
+                    'refill_per_second' => 1.0,
                 ],
             ],
         ],
@@ -195,6 +209,10 @@ return [
                 ['by' => 'user', 'limit' => 10, 'window' => 3600],
             ],
             'POST /discord-test' => [
+                ['by' => 'user', 'limit' => 1, 'window' => 15],
+                ['by' => 'user', 'limit' => 10, 'window' => 3600],
+            ],
+            'POST /telegram-test' => [
                 ['by' => 'user', 'limit' => 1, 'window' => 15],
                 ['by' => 'user', 'limit' => 10, 'window' => 3600],
             ],

@@ -227,6 +227,19 @@ async function enableDiscordNotifications(
   }
 }
 
+async function enableTelegramNotifications(
+  telegramChatId: string,
+): Promise<Result> {
+  try {
+    return await getResult(`/profile`, 'PATCH', {
+      _METHOD: 'PATCH',
+      telegramChatId,
+    });
+  } catch (error) {
+    return { error: true, messages: ['something went wrong'] };
+  }
+}
+
 async function disableNtfyNotifications(): Promise<Result> {
   try {
     return await getResult(`/profile`, 'PATCH', {
@@ -243,6 +256,17 @@ async function disableDiscordNotifications(): Promise<Result> {
     return await getResult(`/profile`, 'PATCH', {
       _METHOD: 'PATCH',
       disableDiscordNotifications: true,
+    });
+  } catch (error) {
+    return { error: true, messages: ['something went wrong'] };
+  }
+}
+
+async function disableTelegramNotifications(): Promise<Result> {
+  try {
+    return await getResult(`/profile`, 'PATCH', {
+      _METHOD: 'PATCH',
+      disableTelegramNotifications: true,
     });
   } catch (error) {
     return { error: true, messages: ['something went wrong'] };
@@ -276,6 +300,16 @@ async function sendTestNtfy(): Promise<Result> {
 async function sendTestDiscord(): Promise<Result> {
   try {
     return await getResult(`/discord-test`, 'POST', {
+      _METHOD: 'POST',
+    });
+  } catch (error) {
+    return { error: true, messages: ['something went wrong'] };
+  }
+}
+
+async function sendTestTelegram(): Promise<Result> {
+  try {
+    return await getResult(`/telegram-test`, 'POST', {
       _METHOD: 'POST',
     });
   } catch (error) {
@@ -448,12 +482,15 @@ export {
   searchNetworks,
   enableNtfyNotifications,
   enableDiscordNotifications,
+  enableTelegramNotifications,
   disableNtfyNotifications,
   disableDiscordNotifications,
+  disableTelegramNotifications,
   setNotificationTime,
   setNotificationEnabled,
   sendTestNtfy,
   sendTestDiscord,
+  sendTestTelegram,
   logoutEverywhere,
   getStarring,
   deleteSharedList,

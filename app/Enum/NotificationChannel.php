@@ -7,4 +7,5 @@ namespace App\Enum;
 enum NotificationChannel: string
 {
     case DISCORD = 'discord';
+    case TELEGRAM = 'telegram';
 }

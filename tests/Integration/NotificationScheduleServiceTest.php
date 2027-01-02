@@ -179,6 +179,46 @@ final class NotificationScheduleServiceTest extends TestCase
         }
     }
 
+    public function testGetEpisodesIncludesTelegramOnlyUsers(): void
+    {
+        $user = $this->em->getRepository(User::class)->find(10);
+        $user->setTelegramChatId('123456789');
+        $this->em->persist($user);
+        $this->em->flush();
+
+        $show = $this->em->getRepository(Show::class)->find(1);
+        $this->addShowForUser($user, $show);
+
+        $episodes = $this->notificationScheduleService->getEpisodes();
+
+        $this->assertCount(1, $episodes);
+        $users = json_decode($episodes[0]['users']);
+        $this->assertSame('123456789', $users[0]->telegram_chat_id);
+        $this->assertNull($users[0]->ntfy_topic);
+        $this->assertNull($users[0]->discord_webhook_url);
+    }
+
+    public function testRunQueuesTelegramNotifications(): void
+    {
+        $user = $this->em->getRepository(User::class)->find(10);
+        $user->setTelegramChatId('123456789');
+        $this->em->persist($user);
+        $this->em->flush();
+
+        $show = $this->em->getRepository(Show::class)->find(1);
+        $this->addShowForUser($user, $show);
+
+        $this->notificationScheduleService->run();
+
+        $row = $this->em->getConnection()->fetchAssociative('SELECT * FROM notifications');
+        $this->assertIsArray($row);
+        $this->assertSame('telegram', $row['channel']);
+        $this->assertSame('pending', $row['status']);
+        $content = json_decode((string) $row['content'], true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame('123456789', $content['address']);
+        $this->assertSame('test show 1', $content['title']);
+    }
+
     private function addShowForUser(User $user, Show $show, bool $isEnabled = false): void
     {
         $us = new UserShows();
