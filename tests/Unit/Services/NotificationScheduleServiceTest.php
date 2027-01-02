@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Integration;
 
 use App\Config as AppConfig;
-use App\Notifications\NotificationScheduler;
+use App\Services\NotificationQueue;
 use App\Services\NotificationScheduleService;
 use App\Services\NtfyService;
 use App\Services\UserProviderService;
@@ -28,13 +28,13 @@ final class NotificationScheduleServiceTest extends TestCase
         $dummyConfig = $this->createStub(AppConfig::class);
         $dummyConfig->method('get')->willReturn('http://link');
         $dummyWebhook = $this->createStub(WebhookService::class);
-        $dummyScheduler = $this->createStub(NotificationScheduler::class);
+        $dummyQueue = $this->createStub(NotificationQueue::class);
         $notificationScheduleService = new NotificationScheduleService(
             $dummyEm,
             $dummyNtfy,
             $dummyConfig,
             $dummyWebhook,
-            $dummyScheduler
+            $dummyQueue
         );
 
         [$title, $message, $showlink] = $notificationScheduleService->formatNotification($episode);

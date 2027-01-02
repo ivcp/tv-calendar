@@ -6,12 +6,12 @@ namespace App\Services;
 
 use App\Config;
 use App\DataObjects\NotificationMessage;
+use App\DataObjects\QueuedNotification;
 use App\Entity\User;
+use App\Enum\NotificationChannel;
 use App\Enum\NotificationTime;
-use App\Notifications\DiscordNotificationScheduler;
-use App\Notifications\NotificationScheduler;
-use App\Notifications\NtfyNotificationScheduler;
 use Doctrine\ORM\EntityManager;
+use RuntimeException;
 
 class NotificationScheduleService
 {
@@ -20,7 +20,7 @@ class NotificationScheduleService
         private readonly NtfyService $ntfyService,
         private readonly Config $config,
         private readonly WebhookService $webhookService,
-        private readonly NotificationScheduler $notificationScheduler
+        private readonly NotificationQueue $notificationQueue
     ) {}
 
     public function run(): void
@@ -28,6 +28,9 @@ class NotificationScheduleService
         $episodes = $this->getEpisodes();
 
         $episodesTotal = count($episodes);
+        $queuedNotifications = [];
+        $messagesQueued = 0;
+        $errorsSchedulingMessage = 0;
 
         $currentShow = null;
         $currentShowAirstamp = null;
@@ -64,43 +67,38 @@ class NotificationScheduleService
                     $messageWithAiring = "$availableString\n\n" . $message;
 
                     if ($user->discord_webhook_url) {
-                        $this->notificationScheduler->attach(
-                            new DiscordNotificationScheduler(
-                                $this->entityManager,
-                                new NotificationMessage(
-                                    $user->discord_webhook_url,
-                                    $title,
-                                    $messageWithAiring,
-                                    $showLink
-                                ),
-                                $timestamp
-                            )
+                        $queuedNotifications[] = new QueuedNotification(
+                            NotificationChannel::DISCORD,
+                            new NotificationMessage(
+                                $user->discord_webhook_url,
+                                $title,
+                                $messageWithAiring,
+                                $showLink
+                            ),
+                            $timestamp
                         );
                     }
 
                     if ($user->ntfy_topic) {
-
-                        $this->notificationScheduler->attach(
-                            new NtfyNotificationScheduler(
-                                $this->ntfyService,
-                                new NotificationMessage(
-                                    $user->ntfy_topic,
-                                    $title,
-                                    $messageWithAiring,
-                                    $showLink
-                                ),
+                        try {
+                            $this->ntfyService->sendNotification(
+                                $user->ntfy_topic,
+                                $title,
+                                $messageWithAiring,
                                 $timestamp,
-                            )
-
-                        );
+                                $showLink
+                            );
+                            $messagesQueued += 1;
+                        } catch (RuntimeException $e) {
+                            $errorsSchedulingMessage += 1;
+                            error_log("ERROR sending notification: " . $e->getMessage());
+                        }
                     }
                 }
             }
         }
 
-        $this->notificationScheduler->notify();
-        $messagesQueued = $this->notificationScheduler->getMessagesQueued();
-        $errorsSchedulingMessage  = $this->notificationScheduler->getErrorsSchedulingMessage();
+        $messagesQueued += $this->notificationQueue->enqueueBatch($queuedNotifications);
 
 
         echo <<<RESULT
