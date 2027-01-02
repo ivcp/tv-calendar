@@ -86,7 +86,8 @@ class NotificationSendingService
 
             $pending = $this->notificationQueue->countPending();
 
-            echo <<<RESULT
+            if ($this->errors > 0 || $recovered > 0) {
+                echo <<<RESULT
         --------------------------
         NOTIFICATION SENDING SERVICE
         --
@@ -102,7 +103,6 @@ class NotificationSendingService
         --------------------------\n
         RESULT;
 
-            if ($this->errors > 0 || $recovered > 0) {
                 $this->webhookService->send(
                     $this->config->get('webhook_url'),
                     sprintf(
