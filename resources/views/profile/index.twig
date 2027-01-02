@@ -418,8 +418,15 @@
 
     <div class="bg-base-100 rounded-lg p-4 space-y-4">
       <div class="flex items-center justify-between gap-4">
-        <label for="ntfy-notifications-toggle" class="cursor-pointer">
-          Enable ntfy notifications
+        <label
+          for="ntfy-notifications-toggle"
+          class="cursor-pointer flex items-center gap-2"
+        >
+          {% include 'components/notification-channel-icon.twig' with {
+            channel: 'ntfy',
+            icon_class: 'size-5'
+          } %}
+          <span>Enable ntfy notifications</span>
         </label>
         <div
           {% if not verified %}
@@ -512,8 +519,15 @@
 
     <div class="bg-base-100 rounded-lg p-4 space-y-4">
       <div class="flex items-center justify-between gap-4">
-        <label for="discord-notifications-toggle" class="cursor-pointer">
-          Enable Discord notifications
+        <label
+          for="discord-notifications-toggle"
+          class="cursor-pointer flex items-center gap-2"
+        >
+          {% include 'components/notification-channel-icon.twig' with {
+            channel: 'discord',
+            icon_class: 'size-5'
+          } %}
+          <span>Enable Discord notifications</span>
         </label>
         <div
           {% if not verified %}
@@ -615,8 +629,15 @@
 
     <div class="bg-base-100 rounded-lg p-4 space-y-4">
       <div class="flex items-center justify-between gap-4">
-        <label for="telegram-notifications-toggle" class="cursor-pointer">
-          Enable Telegram notifications
+        <label
+          for="telegram-notifications-toggle"
+          class="cursor-pointer flex items-center gap-2"
+        >
+          {% include 'components/notification-channel-icon.twig' with {
+            channel: 'telegram',
+            icon_class: 'size-5'
+          } %}
+          <span>Enable Telegram notifications</span>
         </label>
         <div
           {% if not verified %}

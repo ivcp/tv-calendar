@@ -26,7 +26,13 @@
         href="#ntfy"
         class="card surface bg-base-200 p-6 hover:bg-base-300 transition-colors"
       >
-        <p class="font-bold">ntfy</p>
+        <p class="font-bold flex items-center gap-2">
+          {% include 'components/notification-channel-icon.twig' with {
+            channel: 'ntfy',
+            icon_class: 'size-5'
+          } %}
+          <span>ntfy</span>
+        </p>
         <p class="text-sm text-base-content/70">
           Free push notifications on your phone through the open-source ntfy
           app.
@@ -36,7 +42,13 @@
         href="#discord"
         class="card surface bg-base-200 p-6 hover:bg-base-300 transition-colors"
       >
-        <p class="font-bold">Discord</p>
+        <p class="font-bold flex items-center gap-2">
+          {% include 'components/notification-channel-icon.twig' with {
+            channel: 'discord',
+            icon_class: 'size-5'
+          } %}
+          <span>Discord</span>
+        </p>
         <p class="text-sm text-base-content/70">
           Post a message into a channel on your own Discord server using a
           webhook.
@@ -46,7 +58,13 @@
         href="#telegram"
         class="card surface bg-base-200 p-6 hover:bg-base-300 transition-colors"
       >
-        <p class="font-bold">Telegram</p>
+        <p class="font-bold flex items-center gap-2">
+          {% include 'components/notification-channel-icon.twig' with {
+            channel: 'telegram',
+            icon_class: 'size-5'
+          } %}
+          <span>Telegram</span>
+        </p>
         <p class="text-sm text-base-content/70">
           Receive episode alerts from a Telegram bot in a chat or group.
         </p>
@@ -57,7 +75,13 @@
       <p class="font-bold mb-2">Contents</p>
       <div class="grid gap-4 lg:grid-cols-2">
         <div>
-          <p class="font-bold mb-1">ntfy</p>
+          <p class="font-bold mb-1 flex items-center gap-2">
+            {% include 'components/notification-channel-icon.twig' with {
+              channel: 'ntfy',
+              icon_class: 'size-4'
+            } %}
+            <span>ntfy</span>
+          </p>
           <ul class="space-y-1">
             <li>
               <a class="link link-hover" href="#install-ntfy"
@@ -82,7 +106,13 @@
           </ul>
         </div>
         <div>
-          <p class="font-bold mb-1">Discord</p>
+          <p class="font-bold mb-1 flex items-center gap-2">
+            {% include 'components/notification-channel-icon.twig' with {
+              channel: 'discord',
+              icon_class: 'size-4'
+            } %}
+            <span>Discord</span>
+          </p>
           <ul class="space-y-1">
             <li>
               <a class="link link-hover" href="#discord-webhook"
@@ -95,7 +125,13 @@
               >
             </li>
           </ul>
-          <p class="font-bold mt-3 mb-1">Telegram</p>
+          <p class="font-bold mt-3 mb-1 flex items-center gap-2">
+            {% include 'components/notification-channel-icon.twig' with {
+              channel: 'telegram',
+              icon_class: 'size-4'
+            } %}
+            <span>Telegram</span>
+          </p>
           <ul class="space-y-1">
             <li>
               <a class="link link-hover" href="#telegram-setup"
@@ -121,7 +157,13 @@
     </div>
 
     <div class="space-y-4">
-      <h2 id="ntfy" class="text-xl uppercase font-bold">Ntfy</h2>
+      <h2 id="ntfy" class="text-xl uppercase font-bold flex items-center gap-2">
+        {% include 'components/notification-channel-icon.twig' with {
+          channel: 'ntfy',
+          icon_class: 'size-6'
+        } %}
+        <span>Ntfy</span>
+      </h2>
       <p>
         Ntfy is a free and open-source app that delivers push notifications
         straight to your phone. It is the simplest option if you only need
@@ -256,7 +298,13 @@
     </div>
 
     <div class="space-y-4">
-      <h2 id="discord" class="text-xl uppercase font-bold">Discord</h2>
+      <h2 id="discord" class="text-xl uppercase font-bold flex items-center gap-2">
+        {% include 'components/notification-channel-icon.twig' with {
+          channel: 'discord',
+          icon_class: 'size-6'
+        } %}
+        <span>Discord</span>
+      </h2>
       <p>
         <strong>Discord</strong> notifications about episodes will be sent to
         you via a Discord webhook. A webhook is a unique URL where services like
@@ -313,7 +361,16 @@
     </div>
 
     <div class="space-y-4">
-      <h2 id="telegram" class="text-xl uppercase font-bold">Telegram</h2>
+      <h2
+        id="telegram"
+        class="text-xl uppercase font-bold flex items-center gap-2"
+      >
+        {% include 'components/notification-channel-icon.twig' with {
+          channel: 'telegram',
+          icon_class: 'size-6'
+        } %}
+        <span>Telegram</span>
+      </h2>
       <p>
         <strong>Telegram</strong> notifications are delivered by a Telegram bot
         configured by {{ app_name }}. You can receive them in a private chat
